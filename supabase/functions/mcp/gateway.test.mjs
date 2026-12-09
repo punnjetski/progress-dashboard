@@ -30,6 +30,7 @@ const T = {
     {id: 'd4', user_id: 'u1', text: 'Look into a standing desk', day: null, done: false, done_at: null, created_at: '2026-11-01T04:00:00Z'},
     {id: 'dx', user_id: 'u2', text: 'USER 2 PRIVATE TODO', day: '2026-11-02', done: false, done_at: null, created_at: '2026-11-01T05:00:00Z'}
   ],
+  external_events: [], planner_blocks: [], deadline_moves: [{id: 'm1', user_id: 'u1', task_id: 't2', from_due: '2026-11-01', to_due: '2026-11-03', moved_at: '2026-11-01T03:00:00Z', moved_by: 'app'}],
   checkins: [{user_id: 'u1', date: '2026-11-02', body: 2, mind: 2, mode: 'relax', note: '', wrap: ''}, {user_id: 'u2', date: '2026-11-02', body: 5, mind: 5, mode: 'push', note: 'u2', wrap: ''}]
 };
 function from(t){
@@ -68,7 +69,7 @@ ok(r.status === 200 && r.json.result.protocolVersion === '2025-03-26' && r.json.
 r = await post({jsonrpc: '2.0', method: 'notifications/initialized'}, TOKENS.rw); ok(r.status === 202, 'notification returns 202', r);
 r = await post({jsonrpc: '2.0', id: 2, method: 'tools/list'}, TOKENS.rw);
 const names = r.json.result.tools.map(t => t.name);
-ok(names.length === 22 && ['delete_task', 'save_checkin', 'restore_task', 'list_todos', 'add_todo', 'update_todo'].every(n => names.includes(n)), 'tool list has 22', names);
+ok(names.length === 29 && ['delete_task', 'save_checkin', 'restore_task', 'list_todos', 'add_todo', 'update_todo'].every(n => names.includes(n)), 'tool list has 29', names);
 ok(r.json.result.tools.find(t => t.name === 'delete_task').annotations.destructiveHint === true && r.json.result.tools.find(t => t.name === 'update_task').annotations.destructiveHint === false, 'only delete_task is flagged destructive');
 ok(r.json.result.tools.every(t => t.inputSchema.type === 'object' && t.annotations), 'schemas and annotations present');
 ok(r.json.result.tools.find(t => t.name === 'list_tasks').annotations.readOnlyHint === true && r.json.result.tools.find(t => t.name === 'add_task').annotations.readOnlyHint === false, 'readOnlyHint set correctly');
@@ -255,6 +256,35 @@ c = await call('list_todos', {}, TOKENS.ro); ok(c.data.today && !c.err, 'read-on
   const rr = await handle(new Request('https://x.test/', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + TOKENS.rw}, body: JSON.stringify({jsonrpc: '2.0', id: 7, method: 'tools/call', params: {name: 'list_todos', arguments: {}}})}), {db: noTable, tz: 'Asia/Bangkok', now: deps.now});
   const txt = await rr.text(); ok(/not set up in the database yet/.test(txt) && !/relation/.test(txt.replace('not set up', '')), 'missing to-do table gives a plain message', txt.slice(0, 200));
 }
+
+// ---- calendar, deadlines, planner ----
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: [
+  {id: 'g1', title: 'Factory meeting', date: '2026-11-03', start_time: '9:00', end_time: '10:30', calendar: 'Work'},
+  {id: 'g2', title: 'Holiday', date: '2026-11-05', end_date: '2026-11-06', all_day: true}]});
+ok(c.data.ok && c.data.added === 2 && T.external_events.length === 2 && T.external_events[0].start_time === '09:00', 'sync adds appointments', c.data);
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: [{id: 'g1', title: 'Factory meeting (moved)', date: '2026-11-03', start_time: '13:00', end_time: '14:00'}]});
+ok(c.data.updated === 1 && c.data.removed === 1 && T.external_events.length === 1 && T.external_events[0].title === 'Factory meeting (moved)', 'sync updates by id and removes vanished ones', c.data);
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: [{id: 'g1', title: 'x', date: '2026-11-03', start_time: '25:00'}]}); ok(c.err && /HH:MM/.test(c.data), 'bad time rejected');
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: []}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'read-only token cannot sync');
+c = await call('list_calendar_events', {from: '2026-11-02', to: '2026-11-08'}, TOKENS.ro); ok(c.data.count === 1 && c.data.events[0].start_time === '13:00', 'list appointments');
+c = await call('update_task', {id: 't1', deadline_type: 'others'}); ok(c.data.ok && T.tasks.find(t => t.id === 't1').deadline_kind === 'others' && c.data.task.deadline_type === 'others', 'deadline_type can be set to others', c.data);
+c = await call('update_task', {id: 't1', deadline_type: 'whoever'}); ok(c.err && /own or others/.test(c.data), 'bad deadline_type rejected');
+c = await call('deadline_load', {from: '2026-11-02', to: '2026-11-06'}, TOKENS.ro); ok(c.data.days.length === 5 && c.data.days[1].busy_minutes === 60 && c.data.days.every(d => typeof d.tasks_due === 'number'), 'deadline_load covers the range with busy minutes', c.data.days);
+c = await call('deadline_history', {days: 365}, TOKENS.ro); ok(c.data.moves.length === 1 && c.data.moves[0].title && c.data.times_moved_per_task[0].times_moved === 1, 'deadline_history lists moves', c.data);
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '09:00', minutes: 60}, {task_id: 't1', subtask_index: 1, start_time: '15:00', minutes: 30}]});
+ok(c.data.ok && c.data.blocks === 2 && c.data.planned_minutes === 90 && T.planner_blocks.length === 2 && c.data.warnings.length === 0, 'set_planner writes blocks that avoid the 13:00 meeting', c.data);
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '13:00', minutes: 60}]});
+ok(c.data.ok && T.planner_blocks.length === 1 && c.data.warnings.length === 1 && /Factory meeting/.test(c.data.warnings[0]), 'set_planner replaces the day and warns about an overlapping appointment', c.data);
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}, {task_id: 't2', start_time: '10:30', minutes: 30}]}); ok(c.err && /overlap/.test(c.data), 'overlapping blocks rejected');
+c = await call('set_planner', {day: '2026-10-01', blocks: []}); ok(c.err && /today or within/.test(c.data), 'cannot plan the past');
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 'tx', start_time: '10:00', minutes: 30}]}); ok(c.err, 'cannot plan user 2 task');
+c = await call('set_planner', {day: '2026-11-03', blocks: []}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'read-only token cannot set planner');
+c = await call('get_planner', {day: '2026-11-03'}, TOKENS.ro); ok(c.data.blocks.length === 0 || c.data.blocks[0].start_time, 'get_planner returns blocks and appointments', c.data);
+T.planner_blocks = ['2026-10-31', '2026-11-01', '2026-11-02'].map((d, i) => ({id: 'pb' + i, user_id: 'u1', day: d, task_id: 't2', subtask_index: null, label: 'Update', start_time: '09:00:00', minutes: 60}));
+c = await call('planner_history', {days: 7}, TOKENS.ro); ok(c.data.days.length === 3 && c.data.stuck_tasks.some(s => s.task_id === 't2' && s.days_in_a_row === 3), 'planner_history finds a task planned 3 days in a row but not done', c.data.stuck_tasks);
+{ const noTable = {from: t => { if(t !== 'planner_blocks') return from(t); const o = {select: () => o, eq: () => o, order: () => o, range: () => o, then: res => res({data: null, error: {message: 'relation "public.planner_blocks" does not exist'}})}; return o; }};
+  const rr = await handle(new Request('https://x.test/', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + TOKENS.rw}, body: JSON.stringify({jsonrpc: '2.0', id: 9, method: 'tools/call', params: {name: 'get_planner', arguments: {}}})}), {db: noTable, tz: 'Asia/Bangkok', now: deps.now});
+  const txt = await rr.text(); ok(/calendar_planner\.sql/.test(txt) && !/does not exist/.test(txt), 'missing planner table gives a plain message', txt.slice(0, 200)); }
 
 console.log(bad ? `\n${bad} of ${n} checks FAILED` : `\nALL ${n} CHECKS PASSED`);
 process.exit(bad ? 1 : 0);

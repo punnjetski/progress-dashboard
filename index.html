@@ -335,6 +335,59 @@ select.pill-sel option{background:var(--surface);color:var(--ink)}
 html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){#view[data-enter] *{animation:none!important}}
 
+
+/* ---------- calendar and planner ---------- */
+.cal-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:14px 0}
+.cal-nav{display:flex;align-items:center;gap:6px}.cal-nav .lbl{font:400 20px var(--f-d);min-width:9ch;text-align:center;padding:0 6px}
+.ccard{display:flex;align-items:center;gap:7px;width:100%;min-width:0;padding:6px 9px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);color:var(--ink);text-align:left;font-size:13px;font-weight:700;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ccard .d{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ink3,var(--ink2))}
+.ccard.p1 .d{background:var(--p1)}.ccard.p2 .d{background:var(--p2)}
+.ccard .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ccard.late{border-color:var(--bad);color:var(--bad)}.ccard.late .d{background:var(--bad)}
+.ccard.is-done{opacity:.5;text-decoration:line-through;cursor:pointer}
+.ccard .fl{flex:none;display:inline-flex;color:var(--p1)}
+.ccard .wasm,.cevt .wasm{flex:none;font-size:11px;font-weight:800;color:var(--ink2)}
+.ccard.lift{opacity:.35}
+.ccard.ghost{position:fixed;z-index:90;pointer-events:none;box-shadow:0 18px 40px -12px rgba(0,0,0,.6);background:var(--surface);cursor:grabbing}
+body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+.cevt{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 9px;border-radius:9px;border:1px dashed var(--line2);background:transparent;color:var(--ink2);font-size:12.5px;font-weight:600}
+.cevt svg{flex:none}.cevt .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cevt .tm{flex:none;font-size:11.5px;font-weight:800}
+.cevt.plan{border-style:solid;color:var(--ink)}.cevt.is-done{opacity:.5;text-decoration:line-through}
+.clist{display:flex;flex-direction:column;gap:6px}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mhead{padding:4px 6px;font-size:11.5px;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.mcell{position:relative;min-height:104px;padding:6px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;cursor:pointer;min-width:0}
+.mcell.out{opacity:.45}.mcell.today{border-color:var(--gB)}.mcell.sel{box-shadow:0 0 0 2px var(--gM) inset}
+.mcell .n{font-size:12.5px;font-weight:800;color:var(--ink2)}.mcell.today .n{color:var(--acc)}
+.mcell .mchips{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mcell .ccard,.mcell .cevt{padding:3px 6px;font-size:11.5px}.mcell .cevt .tm{display:none}
+.mcell .more{font-size:11px;font-weight:800;color:var(--ink2);padding-left:4px}
+.mdots{display:none;gap:3px;flex-wrap:wrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink2)}.dot.p1{background:var(--p1)}.dot.p2{background:var(--p2)}.dot.late{background:var(--bad)}.dot.ev{background:transparent;border:1.5px solid var(--ink2)}.dot.is-done{opacity:.4}
+.drop{outline:2px dashed var(--gM);outline-offset:-2px;background:color-mix(in srgb,var(--gM) 10%,var(--surface))!important}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:start}
+.wday{min-height:200px;padding:8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-width:0}
+.wday.today{border-color:var(--gB)}.wday h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 2px;font-size:13px}
+.wd{font-weight:800;color:var(--ink);padding:2px 0}.wday.today .wd{color:var(--acc)}
+.wlate{margin-bottom:12px}.wlate .clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.ptl{position:relative;margin:6px 0 4px 52px;border-left:1px solid var(--line)}
+.phl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.phl b{position:absolute;left:-52px;top:-8px;width:44px;text-align:right;font-size:11.5px;color:var(--ink2);font-weight:700}
+.pev{position:absolute;left:6px;right:46%;display:flex;gap:6px;padding:4px 8px;border-radius:8px;border:1px dashed var(--line2);background:color-mix(in srgb,var(--surface) 70%,transparent);color:var(--ink2);font-size:12px;overflow:hidden}
+.pbk{position:absolute;left:calc(54% - 40px);right:6px;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:4px 10px;border-radius:10px;border:0;text-align:left;color:#fff;background:linear-gradient(135deg,var(--gA),var(--gM));overflow:hidden;cursor:pointer}
+.pbk .bt{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pbk .bm{font-size:11.5px;opacity:.9}
+.pbk.is-done{opacity:.55}.pbk.is-done .bt{text-decoration:line-through}
+.pnow{position:absolute;left:-4px;right:0;height:2px;background:var(--bad);z-index:2}.pnow:before{content:"";position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.pq{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.oth{display:inline-flex;margin-left:6px;color:var(--p1);vertical-align:middle}
+.was{margin-left:6px;padding:3px 9px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--ink2);font-size:11.5px;font-weight:800;cursor:pointer}.was:hover{border-color:var(--gB);color:var(--ink)}
+.note.moved{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface2);font-size:13px}
+@media (max-width:900px){
+  .mcell{min-height:62px;padding:4px}.mcell .mchips{display:none}.mdots{display:flex}.mcell .n{font-size:12px}
+  .wgrid{grid-template-columns:1fr}.wday{min-height:0}
+  .cal-bar{margin:10px 0}.pev{right:30%}.pbk{left:calc(70% - 40px)}
+}
+@media (pointer:coarse){.ccard{cursor:pointer}}
+
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -377,6 +430,7 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 <div id="modal" class="modal" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="fsheet" class="fsheet" hidden></div>
+<div id="xsheet" class="fsheet" hidden style="z-index:60"></div>
 <div id="pop" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
@@ -425,6 +479,10 @@ const ICON = {
   check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 13),
   later:svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 16),
   filter:svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 17),
+  flag:svg('<path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/>', 14),
+  cal:svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  chevL:svg('<path d="M14.5 6l-6 6 6 6"/>', 18),
+  chevR:svg('<path d="M9.5 6l6 6-6 6"/>', 18),
   x:svg('<path d="M6 6l12 12M18 6L6 18"/>', 17),
   sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>', 16),
   moon:svg('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', 16),
@@ -448,14 +506,14 @@ const ACCENTS = {
   ruby:{n:'Ruby', s:['#A50E28', '#FF5C7A']}, sapphire:{n:'Sapphire', s:['#0B3BC2', '#5B9BFF']}, emerald:{n:'Emerald', s:['#056A47', '#3DE0AC']},
   amethyst:{n:'Amethyst', s:['#5B21B6', '#C4A4FF']}, topaz:{n:'Topaz', s:['#A64B07', '#FFC94A']}
 };
-const VIEWS_META = {dash:'Dashboard', todo:'To-Do', work:'Company', personal:'Personal', new:'New Task', settings:'Settings'};
+const VIEWS_META = {dash:'Dashboard', calendar:'Calendar', todo:'To-Do', work:'Company', personal:'Personal', new:'New Task', settings:'Settings'};
 
 /* ---------- state ---------- */
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const S = {
   view:'dash', enter:true, sb:null, user:null, auth:'checking', login:{email:'', pass:''}, loginErr:'', loginBusy:false, loaded:{tasks:false, projects:false, checkins:false},
-  tasks:[], projects:[], checkins:[], todos:[], todosOk:null, td:{text:'', day:'today'},
+  tasks:[], projects:[], checkins:[], todos:[], todosOk:null, td:{text:'', day:'today'}, external_events:[], planner_blocks:[], calOk:null, cal:{view:'week', date:today(), sel:today()}, xs:null, cfm:null,
   theme:document.documentElement.getAttribute('data-theme') || 'dark', accent:document.documentElement.getAttribute('data-accent') || 'ruby', motion:document.documentElement.getAttribute('data-motion') || 'subtle',
   subs:lsGet('pd.subs') === 'hide' ? 'hide' : 'show',
   f:{work:{cat:'all', sort:'priority', show:'open', q:''}, personal:{cat:'all', sort:'priority', show:'open', q:''}},
@@ -467,6 +525,8 @@ const app = document.getElementById('root');
 const modalEl = document.getElementById('modal');
 const popEl = document.getElementById('pop');
 const fsheetEl = document.getElementById('fsheet');
+const xsheetEl = document.getElementById('xsheet');
+let xFrom = null;
 let fFrom = null;
 let viewEl = null;
 
@@ -474,15 +534,17 @@ let viewEl = null;
 /* The URL and publishable key are meant to be public. Row Level Security in the database keeps the data private to the signed-in account. */
 const SB_URL = 'https://jmeadtbypbxuorsszvip.supabase.co';
 const SB_KEY = 'sb_publishable_ygmhcv2jSBdj8XpWgSv-4w_tVc6AUw7';
-const KEY_OF = {tasks:'id', projects:'id', checkins:'date', todos:'id'};
+const KEY_OF = {tasks:'id', projects:'id', checkins:'date', todos:'id', external_events:'id', planner_blocks:'id'};
 const FIELDS = {
-  tasks:['title', 'area', 'projectId', 'status', 'priority', 'due', 'pct', 'notes', 'subtasks', 'log', 'focusDate', 'createDate', 'doneDate', 'touchDate', 'createdAt', 'updatedAt', 'example'],
+  tasks:['title', 'area', 'projectId', 'status', 'priority', 'due', 'pct', 'notes', 'subtasks', 'log', 'focusDate', 'createDate', 'doneDate', 'touchDate', 'createdAt', 'updatedAt', 'example', 'deadlineKind', 'originalDue'],
   projects:['name', 'area', 'color', 'archived', 'createdAt', 'example'],
   checkins:['date', 'body', 'mind', 'mode', 'note', 'wrap', 'at', 'example'],
-  todos:['text', 'day', 'done', 'doneAt', 'createdAt']
+  todos:['text', 'day', 'done', 'doneAt', 'createdAt'],
+  external_events:['title', 'day', 'endDay', 'startTime', 'endTime', 'allDay', 'location', 'calendar'],
+  planner_blocks:['day', 'taskId', 'subtaskIndex', 'label', 'startTime', 'minutes']
 };
 const COL = {at:'checked_at'};
-const NULLABLE = {due:1, focusDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1};
+const NULLABLE = {due:1, focusDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1, originalDue:1, endDay:1, startTime:1, endTime:1, subtaskIndex:1};
 const snake = k => COL[k] || k.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 function toRow(kind, doc){
   const row = {};
@@ -497,16 +559,22 @@ function toRow(kind, doc){
 /* Everything coming back from the database is checked before it can reach the page.
    Ids, statuses, colours and similar values end up inside HTML attributes and class names, so only known-safe shapes are accepted. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
-const ENUMS = {status:['todo', 'doing', 'blocked', 'awaiting', 'done'], area:['work', 'personal'], mode:['push', 'standard', 'maintain', 'relax']};
+const ENUMS = {deadlineKind:['own', 'others'], status:['todo', 'doing', 'blocked', 'awaiting', 'done'], area:['work', 'personal'], mode:['push', 'standard', 'maintain', 'relax']};
 function fromRow(kind, r){
   const id = String(r[KEY_OF[kind]] == null ? '' : r[KEY_OF[kind]]);
   if(kind === 'checkins' ? !/^\d{4}-\d{2}-\d{2}$/.test(id) : !SAFE_ID.test(id)) return null;
   const o = {id:id};
   FIELDS[kind].forEach(k => {
     let v = r[snake(k)];
-    if(v == null) v = (k === 'subtasks' || k === 'log') ? [] : (k === 'example' || k === 'archived' || k === 'done') ? false : (k === 'pct' || k === 'priority') ? 0 : '';
+    if(v == null) v = (k === 'subtasks' || k === 'log') ? [] : (k === 'example' || k === 'archived' || k === 'done' || k === 'allDay') ? false : (k === 'pct' || k === 'priority') ? 0 : '';
     if(ENUMS[k]) v = ENUMS[k].indexOf(v) >= 0 ? v : (k === 'mode' ? '' : ENUMS[k][0]);
     if(k === 'priority') v = [0, 1, 2].indexOf(+v) >= 0 ? +v : 0;
+    if(k === 'startTime' || k === 'endTime') v = /^\d{2}:\d{2}/.test(String(v)) ? String(v).slice(0, 5) : '';
+    if(k === 'subtaskIndex') v = (v === '' || v == null || !(+v >= 0)) ? null : Math.min(+v, 999);
+    if(k === 'minutes') v = Math.min(720, Math.max(5, Math.round(+v) || 30));
+    if(k === 'taskId' && !SAFE_ID.test(String(v))) v = '';
+    if((k === 'originalDue' || k === 'endDay') && v !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) v = '';
+    if(k === 'title' && kind === 'external_events') v = String(v).slice(0, 300);
     if(k === 'pct') v = Math.min(100, Math.max(0, Math.round(+v) || 0));
     if(k === 'text') v = String(v).slice(0, 300);
     if(k === 'done') v = !!v;
@@ -556,13 +624,14 @@ function createTask(o){
   if(!o.due){ toast('Every task needs a deadline.'); return; }
   const id = newId(), t = today();
   const doc = Object.assign({title:'', area:'work', projectId:'', status:'todo', priority:0, due:'', pct:0, notes:'', subtasks:[], log:[],
-    focusDate:'', createDate:t, doneDate:'', touchDate:t, createdAt:nowIso(), updatedAt:nowIso()}, o);
+    focusDate:'', createDate:t, doneDate:'', touchDate:t, createdAt:nowIso(), updatedAt:nowIso(), deadlineKind:'own', originalDue:''}, o);
   write('tasks/' + id, 'set', doc);
 }
 function patchTask(id, patch){
   const t = S.tasks.find(x => x.id === id);
   if(!t) return;
   const p = Object.assign({}, patch);
+  if(p.deadlineKind === 'others' && !t.originalDue) p.originalDue = t.due || p.due || '';
   if('due' in p && !p.due){ toast('Every task needs a deadline.'); return; }
   if(p.status && p.status !== t.status){
     if(p.status === 'done'){ p.pct = 100; p.doneDate = today(); }
@@ -590,6 +659,10 @@ async function loadAll(){
     S.checkins = c.map(r => fromRow('checkins', r)).filter(Boolean);
   }catch(e){ toast('Could not load data: ' + ((e && e.message) || 'error')); }
   try{ S.todos = (await fetchAll('todos')).map(r => fromRow('todos', r)).filter(Boolean); S.todosOk = true; }catch(e){ S.todosOk = false; }
+  try{
+    const [ev, pb] = await Promise.all([fetchAll('external_events'), fetchAll('planner_blocks')]);
+    S.external_events = ev.map(r => fromRow('external_events', r)).filter(Boolean); S.planner_blocks = pb.map(r => fromRow('planner_blocks', r)).filter(Boolean); S.calOk = true;
+  }catch(e){ S.calOk = false; }
   S.loaded = {tasks:true, projects:true, checkins:true};
   scheduleRender();
 }
@@ -611,7 +684,7 @@ function onSession(session){
     if(first){ loadAll(); subscribeRealtime(); }
   } else {
     unsubscribeRealtime();
-    S.user = null; S.auth = 'out'; S.tasks = []; S.projects = []; S.checkins = []; S.todos = []; S.todosOk = null;
+    S.user = null; S.auth = 'out'; S.tasks = []; S.projects = []; S.checkins = []; S.todos = []; S.todosOk = null; S.external_events = []; S.planner_blocks = []; S.calOk = null;
     S.loaded = {tasks:false, projects:false, checkins:false};
     S.view = 'dash'; S.draft = null; closeModal();
   }
@@ -634,6 +707,8 @@ const todayCk = () => { const c = ckOf(today()); return c && c.mode ? c : null; 
 const proj = id => S.projects.find(p => p.id === id);
 const taskPct = t => t.status === 'done' ? 100 : (t.subtasks && t.subtasks.length ? Math.round(100 * t.subtasks.filter(s => s.done).length / t.subtasks.length) : (t.pct || 0));
 const isOpen = t => t.status !== 'done';
+const isOthers = t => t.deadlineKind === 'others';
+const dueMoved = t => isOthers(t) && !!t.originalDue && !!t.due && t.originalDue !== t.due;
 const inScope = t => isOpen(t) || (t.doneDate && t.doneDate >= addDays(today(), -14));
 const byPrio = (a, b) => (b.priority || 0) - (a.priority || 0) || (a.due || '9999').localeCompare(b.due || '9999') || (a.createdAt || '').localeCompare(b.createdAt || '');
 const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority || 0) - (a.priority || 0) || (a.createdAt || '').localeCompare(b.createdAt || '');
@@ -718,7 +793,7 @@ function taskRow(t, o){
     '<button class="ttl" data-act="openTask" data-id="' + t.id + '"><span class="tt">' + h(t.title) + '</span>' + (meta ? '<span class="ts">' + meta + '</span>' : '') + '</button>' +
     '<div class="cells">' + (done ? '<span class="pill pr">' + PRIO[pr] + '</span>' : '<button class="pill pr" data-act="cyclePrio" data-id="' + t.id + '" title="Change priority">' + PRIO[pr] + '</button>') +
     (done ? '<span class="pill st-done">Done</span>' : '<select class="pill pill-sel st-' + t.status + '" data-rstatus="' + t.id + '" aria-label="Status: ' + h(t.title) + '">' + Object.keys(STATUS).map(k => '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + STATUS[k] + '</option>').join('') + '</select>') +
-    (d ? '<span class="due ' + d.cls + '">' + d.txt + '</span>' : '<span class="due">' + (t.doneDate ? fmt(t.doneDate, 'dm') : '—') + '</span>') +
+    (d ? '<span class="due ' + d.cls + '">' + d.txt + '</span>' : '<span class="due">' + (t.doneDate ? fmt(t.doneDate, 'dm') : '—') + '</span>') + (!done && isOthers(t) ? '<span class="oth" title="Deadline set by others" aria-label="Deadline set by others">' + ICON.flag + '</span>' : '') + (!done && dueMoved(t) ? '<button class="was" data-act="revertDue" data-id="' + t.id + '" title="Back to the original date">↶ was ' + fmt(t.originalDue, 'dm') + '</button>' : '') +
     '<span class="pg"><span class="thread"><i style="width:' + pct + '%"></i></span>' + pct + '%</span></div>' +
     '<button class="dn" data-act="toggleDone" data-id="' + t.id + '" aria-label="' + (done ? 'Reopen: ' : 'Mark done: ') + h(t.title) + '">' + (done ? 'Reopen' : 'Done') + '</button>' + subsBlock + '</div>';
 }
@@ -729,21 +804,18 @@ function vDash(){
   if(!ready()) return '<div class="page-h"><div><h1>Hi, Punn</h1><p class="date">' + fmt(today(), 'long') + '</p></div></div>' + skeleton();
   const t = today(), open = S.tasks.filter(isOpen), wk = weekStats();
   const focus = open.filter(x => x.focusDate === t).sort(byPrio);
-  const carry = open.filter(x => x.focusDate && x.focusDate < t).sort(byPrio);
-  const handle = wk.open.filter(x => x.focusDate !== t).slice(0, 8);
   const examples = S.tasks.filter(x => x.example).length + S.projects.filter(x => x.example).length + S.checkins.filter(x => x.example).length;
   const prio = '<section class="card lit"><div class="ch"><h2>Today’s Priority</h2><span class="sub">' + (focus.length ? plural(focus.length, 'task') + ' picked' : 'Nothing picked yet') + '</span></div>' +
-    (focus.length ? '<div class="list">' + focus.map(x => taskRow(x, {path:true})).join('') + '</div>' : '<p class="empty">Tap the star on any task to put it here. Start with what is due this week below, or open Company or Personal.</p>') +
-    (carry.length ? '<h3 class="faint" style="margin:18px 0 4px;font-size:14px">Picked earlier, still open</h3><div class="list">' + carry.slice(0, 4).map(x => taskRow(x, {path:true, why:'picked ' + fmt(x.focusDate, 'dm')})).join('') + '</div>' : '') + '</section>';
-  const week = '<section class="card lit"><div class="ch"><h2>Week Progress</h2><span class="sub">' + fmt(wk.from, 'dm') + ' – ' + fmt(wk.to, 'dm') + '</span></div>' +
+    (focus.length ? '<div class="list">' + focus.map(x => taskRow(x, {path:true})).join('') + '</div>' : '<p class="empty">Tap the star on any task to put it here, or open the calendar to see what is due.</p>') + '</section>';
+  const week = '<section class="card lit"><div class="ch"><h2>Week Progress</h2><span class="sub">' + fmt(wk.from, 'dm') + ' – ' + fmt(wk.to, 'dm') + '</span><span class="right"><button class="btn btn-sm" data-act="openWeek">Calendar</button></span></div>' +
     (wk.pct == null ? '<p class="empty" style="padding-top:0">Nothing has a deadline this week.</p>' : '<div class="wk"><b>' + wk.pct + '<sup>%</sup></b><span class="thread" role="img" aria-label="' + wk.pct + ' percent complete"><i style="width:' + wk.pct + '%"></i></span></div>') +
     '<div class="mini"><span>Completed this week</span><b>' + wk.done + ' of ' + wk.total + '</b></div><div class="mini"><span>Due today</span><b>' + wk.today + '</b></div><div class="mini"><span>Overdue</span><b' + (wk.overdue ? ' style="color:var(--bad)"' : '') + '>' + wk.overdue + '</b></div>' +
     (wk.nodue ? '<div class="mini"><span>Without a deadline</span><b style="color:var(--bad)">' + wk.nodue + '</b></div>' : '') + '</section>';
-  const handleCard = '<section class="card"><div class="ch"><h2>To handle this week</h2><span class="sub">' + (wk.open.length ? plural(wk.open.length, 'open task') + ', including overdue' : 'All clear') + '</span></div>' +
-    (handle.length ? '<div class="list">' + handle.map(x => taskRow(x, {path:true})).join('') + '</div>' : '<p class="empty">' + (wk.open.length ? 'Everything due this week is already in today’s Priority.' : 'Nothing due or overdue this week.') + '</p>') + '</section>';
+  const todayBlocks = S.planner_blocks.filter(b => b.day === t).sort((x, y) => MIN(x.startTime) - MIN(y.startTime));
+  const planCard = '<section class="card"><div class="ch"><h2>Today’s plan</h2><span class="sub">' + (todayBlocks.length ? dur(todayBlocks.reduce((n, b) => n + b.minutes, 0)) + ' planned' : 'Nothing planned') + '</span><span class="right"><button class="btn btn-sm" data-act="calDay" data-d="' + t + '" data-go="1">Planner</button></span></div>' + (todayBlocks.length ? '<div class="clist">' + todayBlocks.slice(0, 6).map(b => '<div class="cevt plan' + (blockDone(b) ? ' is-done' : '') + '"><span class="tm">' + b.startTime + '</span><span class="t">' + h(b.label) + '</span><span class="wasm">' + dur(b.minutes) + '</span></div>').join('') + '</div>' : '<p class="empty">Plan the day in blocks, or ask your assistant to propose one.</p>') + '</section>';
   const banner = examples ? '<div class="banner"><span>' + examples + ' sample items are still in your data.</span><button class="btn btn-sm" data-act="nav" data-v="settings" data-tab="account">Review in Settings</button></div>' : '';
   return '<div class="page-h"><div><h1>Hi, Punn</h1><p class="date">' + fmt(t, 'long') + '</p></div></div>' + banner +
-    '<div class="grid2"><div class="col">' + prio + handleCard + '</div><div class="col">' + week + ckCard() + '</div></div>';
+    '<div class="grid2"><div class="col">' + prio + (S.calOk ? planCard : '') + '</div><div class="col">' + week + ckCard() + '</div></div>';
 }
 
 /* readiness check-in: the selectors are updated in place so the thumb can glide */
@@ -907,7 +979,8 @@ function vNew(){
     (n.cat === '__new' ? '<div><label for="nt-newcat">Name of the new big work</label><input id="nt-newcat" type="text" data-bind="nt.newCat" value="' + h(n.newCat) + '" placeholder="e.g. Demand Plan" autocomplete="off"></div>' : '') + '</div>' +
     '<div class="sec"><h3>Task</h3><div><label for="nt-title">What needs to be done</label><input id="nt-title" type="text" data-bind="nt.title" data-enter="createNew" value="' + h(n.title) + '" placeholder="e.g. Plan production for November" autocomplete="off"></div></div>' +
     '<div class="sec"><h3>Deadline <span class="faint" style="font-weight:600">(required)</span></h3><div class="row"><input id="nt-due" type="date" data-bind="nt.due" value="' + h(n.due) + '" style="max-width:190px" aria-label="Deadline" required><div class="chips">' + quick.map(q => '<button class="chipb" data-act="ntDue" data-v="' + q[1] + '">' + q[0] + '</button>').join('') + '</div></div>' +
-    '<div class="row"><span class="faint">Priority</span>' + seg(PRIO.map((l, i) => [i, l]), n.prio, 'ntPrio', {label:'Priority'}) + '</div></div>' +
+    '<div class="row"><span class="faint">Priority</span>' + seg(PRIO.map((l, i) => [i, l]), n.prio, 'ntPrio', {label:'Priority'}) + '</div>' +
+    '<div class="row"><span class="faint">Set by</span>' + seg([['own', 'Me'], ['others', 'Others']], n.dl === 'others' ? 'others' : 'own', 'ntDl', {label:'Deadline set by'}) + '</div></div>' +
     (S.subs !== 'hide' ? '<div class="sec"><h3>Subtasks <span class="faint" style="font-weight:600">(optional)</span></h3>' + n.subs.map((s, i) => '<div class="sub-row"><span class="t">' + h(s) + '</span><button class="icon-btn" data-act="ntSubDel" data-i="' + i + '" aria-label="Remove subtask">' + ICON.x + '</button></div>').join('') + '<div class="row" style="flex-wrap:nowrap"><input id="nt-sub" type="text" data-enter="ntSubAdd" placeholder="Add a step, press Enter" aria-label="New subtask" autocomplete="off"><button class="btn btn-sm" data-act="ntSubAdd">Add</button></div></div>' : '') +
     '<div class="sec"><label for="nt-notes">Notes (optional)</label><textarea id="nt-notes" data-bind="nt.notes" placeholder="Details, links, contacts">' + h(n.notes) + '</textarea></div>' +
     '<div class="row"><button class="chipb" data-act="ntPick" aria-pressed="' + n.pick + '">Put it in today’s Priority</button></div>' +
@@ -980,15 +1053,201 @@ function vLogin(){
     (S.loginErr ? '<p class="err" role="alert">' + h(S.loginErr) + '</p>' : '') + '<div class="row"><button class="btn btn-primary" data-act="signIn"' + (S.loginBusy ? ' disabled' : '') + '>' + (S.loginBusy ? 'Signing in…' : 'Sign in') + '</button></div></div></section></main>';
 }
 
+/* ---------- Calendar: month, week, and the Daily Planner ---------- */
+let noClickUntil = 0;
+const MIN = t => { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
+const HHMM = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const dur = m => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
+const weekStart = d => addDays(d, -((parse(d).getDay() + 6) % 7));
+const dueOn = d => S.tasks.filter(t => t.due === d).sort((a, b) => (isOpen(b) - isOpen(a)) || byPrio(a, b));
+const eventsOn = d => S.external_events.filter(e => e.day <= d && (e.endDay || e.day) >= d).sort((a, b) => ((b.allDay || !b.startTime) - (a.allDay || !a.startTime)) || (a.startTime || '').localeCompare(b.startTime || ''));
+const overdueTasks = () => S.tasks.filter(t => isOpen(t) && t.due && t.due < today()).sort(byDue);
+const calIcon = ICON.cal.replace('width="18" height="18"', 'width="14" height="14"');
+const evEnd = e => (e.endTime ? MIN(e.endTime) : MIN(e.startTime) + 60);
+const evTime = e => (e.allDay || !e.startTime ? 'All day' : e.startTime + (e.endTime ? '–' + e.endTime : ''));
+const blockDone = b => { const t = S.tasks.find(x => x.id === b.taskId); if(!t) return false; if(t.status === 'done') return true; return b.subtaskIndex != null && !!(t.subtasks || [])[b.subtaskIndex] && !!t.subtasks[b.subtaskIndex].done; };
+
+function ccard(t, o){
+  o = o || {};
+  const open = isOpen(t), late = open && t.due && t.due < today();
+  return '<button class="ccard p' + (t.priority || 0) + (late ? ' late' : '') + (open ? '' : ' is-done') + '"' + (open ? ' data-drag="' + t.id + '"' : '') + ' data-act="openTask" data-id="' + t.id + '"><i class="d"></i><span class="t">' + h(t.title) + '</span>' +
+    (o.date ? '<span class="wasm">due ' + fmt(t.due, 'dm') + '</span>' : '') +
+    (isOthers(t) ? '<span class="fl" title="Deadline set by others">' + ICON.flag + '</span>' : '') +
+    (dueMoved(t) && open ? '<span class="wasm">was ' + fmt(t.originalDue, 'dm') + '</span>' : '') + '</button>';
+}
+const cevt = e => '<div class="cevt" title="From Google Calendar">' + calIcon + '<span class="tm">' + evTime(e) + '</span><span class="t">' + h(e.title) + '</span></div>';
+
+function vCal(){
+  const c = S.cal;
+  if(!ready()) return '<div class="page-h"><div><h1>Calendar</h1></div></div>' + skeleton();
+  let label, body;
+  if(c.view === 'month'){ label = parse(c.date).toLocaleDateString('en-GB', {month:'long', year:'numeric'}); body = calMonth(); }
+  else if(c.view === 'day'){ label = fmt(c.date, 'short'); body = calDay(); }
+  else { const a = weekStart(c.date); label = fmt(a, 'dm') + ' – ' + fmt(addDays(a, 6), 'dm'); body = calWeek(); }
+  return '<div class="page-h nowrap"><div><h1>Calendar</h1></div></div>' +
+    '<div class="cal-bar"><div class="cal-nav"><button class="icon-btn" data-act="calPrev" aria-label="Previous">' + ICON.chevL + '</button><span class="lbl">' + h(label) + '</span><button class="icon-btn" data-act="calNext" aria-label="Next">' + ICON.chevR + '</button><button class="btn btn-sm" data-act="calToday">Today</button></div>' +
+    seg([['month', 'Month'], ['week', 'Week'], ['day', 'Day']], c.view, 'calView', {label:'Calendar view', fast:true}) + '</div>' + body;
+}
+
+function calMonth(){
+  const c = S.cal, t = today(), first = c.date.slice(0, 7) + '-01', start = weekStart(first), f = parse(first);
+  const days = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate(), rows = Math.ceil((diffDays(first, start) + days) / 7);
+  let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => '<div class="mhead">' + x + '</div>').join('');
+  for(let i = 0; i < rows * 7; i++){
+    const d = addDays(start, i), ts = dueOn(d), ev = eventsOn(d), inM = d.slice(0, 7) === c.date.slice(0, 7);
+    const items = ts.map(x => ccard(x)).concat(ev.map(cevt));
+    const chips = items.slice(0, 3).join('') + (items.length > 3 ? '<span class="more">+' + (items.length - 3) + ' more</span>' : '');
+    const dots = ts.slice(0, 6).map(x => '<i class="dot p' + (x.priority || 0) + (isOpen(x) && x.due < t ? ' late' : '') + (isOpen(x) ? '' : ' is-done') + '"></i>').join('') + ev.slice(0, 3).map(() => '<i class="dot ev"></i>').join('');
+    cells += '<div class="mcell' + (inM ? '' : ' out') + (d === t ? ' today' : '') + (d === c.sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><span class="n">' + parse(d).getDate() + '</span><div class="mchips">' + chips + '</div><div class="mdots">' + dots + '</div></div>';
+  }
+  const sel = c.sel, ts = dueOn(sel), ev = eventsOn(sel);
+  return '<div class="mgrid">' + cells + '</div>' +
+    '<section class="card" style="margin-top:14px"><div class="ch"><h2>' + fmt(sel, 'short') + '</h2><span class="sub">' + plural(ts.filter(isOpen).length, 'task') + ' due</span><span class="right"><button class="btn btn-sm" data-act="calDay" data-d="' + sel + '">Day</button></span></div>' +
+    (ts.length || ev.length ? '<div class="clist">' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>' : '<p class="empty">Nothing due.</p>') + '</section>';
+}
+
+function calWeek(){
+  const a = weekStart(S.cal.date), t = today(), od = overdueTasks();
+  let days = '';
+  for(let i = 0; i < 7; i++){
+    const d = addDays(a, i), ts = dueOn(d), ev = eventsOn(d), n = ts.filter(isOpen).length;
+    days += '<div class="wday' + (d === t ? ' today' : '') + '" data-drop="' + d + '"><h4><button class="wd" data-act="calDay" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>';
+  }
+  const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
+  return lane + '<div class="wgrid">' + days + '</div>';
+}
+
+/* Day: the Daily Planner. An anchor for today, not a lock. Other days are read-only (history, or what an assistant planned ahead). */
+function calDay(){
+  const c = S.cal, d = c.date, isToday = d === today(), past = d < today();
+  if(S.calOk === false) return '<section class="card"><h2>One-time setup needed</h2><p class="muted" style="margin-top:8px;max-width:60ch">The calendar appointments and the Daily Planner need a small addition to your database. Everything else keeps working. Run supabase/updates/2026-12-09_02_calendar_planner.sql in the Supabase SQL Editor, then reload this page.</p></section>';
+  const blocks = S.planner_blocks.filter(b => b.day === d).sort((x, y) => MIN(x.startTime) - MIN(y.startTime));
+  const evs = eventsOn(d), timed = evs.filter(e => !e.allDay && e.startTime), allDay = evs.filter(e => e.allDay || !e.startTime);
+  const due = dueOn(d).filter(isOpen);
+  let lo = 7 * 60, hi = 20 * 60;
+  blocks.forEach(b => { lo = Math.min(lo, Math.floor(MIN(b.startTime) / 60) * 60); hi = Math.max(hi, Math.ceil((MIN(b.startTime) + b.minutes) / 60) * 60); });
+  timed.forEach(e => { lo = Math.min(lo, Math.floor(MIN(e.startTime) / 60) * 60); hi = Math.max(hi, Math.ceil(evEnd(e) / 60) * 60); });
+  hi = Math.min(hi, 24 * 60);
+  const ppm = 1, lines = [];
+  for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * ppm + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
+  const evH = timed.map(e => { const s = MIN(e.startTime), en = Math.min(evEnd(e), hi); return '<div class="pev" style="top:' + (s - lo) * ppm + 'px;height:' + Math.max(26, (en - s) * ppm - 2) + 'px" title="From Google Calendar">' + calIcon + '<span><b>' + evTime(e) + '</b> ' + h(e.title) + '</span></div>'; }).join('');
+  const bkH = blocks.map(b => { const done = blockDone(b), hh = Math.max(30, b.minutes * ppm - 2);
+    return '<button class="pbk' + (done ? ' is-done' : '') + '" style="top:' + (MIN(b.startTime) - lo) * ppm + 'px;height:' + hh + 'px" data-act="' + (isToday ? 'pbEdit' : 'openTask') + '" data-id="' + (isToday ? b.id : b.taskId) + '"><span class="bt">' + h(b.label) + '</span><span class="bm">' + b.startTime + '–' + HHMM(MIN(b.startTime) + b.minutes) + ' · ' + dur(b.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>'; }).join('');
+  const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  const nowH = isToday && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * ppm + 'px"></div>' : '';
+  const planned = blocks.reduce((n, b) => n + b.minutes, 0);
+  const quick = isToday && due.length ? '<div class="pq"><span class="faint">Due today</span>' + due.slice(0, 6).map(x => '<button class="chipb" data-act="pbNew" data-task="' + x.id + '">' + h(x.title.length > 28 ? x.title.slice(0, 27) + '…' : x.title) + '</button>').join('') + '</div>' : '';
+  return '<section class="card"><div class="ch"><h2>' + (isToday ? 'Today’s plan' : past ? 'Plan history' : 'Plan') + '</h2><span class="sub">' + (planned ? dur(planned) + ' planned' : 'Nothing planned') + '</span>' + (isToday ? '<span class="right"><button class="btn btn-sm btn-primary" data-act="pbNew">' + ICON.plus.replace('width="22" height="22"', 'width="14" height="14"') + ' Block</button></span>' : '') + '</div>' +
+    quick + (allDay.length ? '<div class="clist" style="margin-bottom:10px">' + allDay.map(cevt).join('') + '</div>' : '') +
+    '<div class="ptl" style="height:' + (hi - lo) * ppm + 'px">' + lines.join('') + evH + bkH + nowH + '</div>' +
+    (!blocks.length && isToday ? '<p class="empty">Nothing planned yet. Add a block, or ask your assistant to plan the day with you.</p>' : '') + '</section>';
+}
+
+/* ---- sheets: the block editor and the "move a deadline set by others?" check ---- */
+function vXs(){
+  const x = S.xs;
+  if(x.kind === 'confirm'){
+    const t = S.tasks.find(y => y.id === x.id); if(!t) return '';
+    return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Move deadline"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">Move this deadline?</h2></div>' +
+      '<div class="m-body"><p><b>' + h(t.title) + '</b></p><p class="muted">Set by others. ' + fmt(t.due, 'short') + ' → ' + fmt(x.day, 'short') + '.' + (t.originalDue ? ' The original date, ' + fmt(t.originalDue, 'short') + ', stays on record.' : '') + '</p></div>' +
+      '<div class="f-foot"><button class="btn btn-quiet" data-act="xsClose">Cancel</button><button class="btn btn-primary" data-act="cfmYes">Move deadline</button></div></div>';
+  }
+  const t = S.tasks.find(y => y.id === x.task), open = S.tasks.filter(y => isOpen(y) || y.id === x.task).sort((a, b) => ((b.due === x.day) - (a.due === x.day)) || byPrio(a, b));
+  const opts = '<option value=""' + (x.task ? '' : ' selected') + ' disabled>Choose a task…</option>' + open.map(y => '<option value="' + y.id + '"' + (y.id === x.task ? ' selected' : '') + '>' + h(((proj(y.projectId) || {name:'General'}).name) + ' › ' + y.title) + '</option>').join('');
+  const subs = t && t.subtasks ? t.subtasks.map((s, i) => [i, s]).filter(p => !p[1].done || String(p[0]) === x.sub) : [];
+  return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Time block"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">' + (x.id ? 'Edit block' : 'New block') + '</h2><button class="icon-btn" data-act="xsClose" aria-label="Close">' + ICON.x + '</button></div>' +
+    '<div class="m-body"><div><label for="xs-task">Task</label><select id="xs-task" data-xs="task">' + opts + '</select></div>' +
+    (subs.length ? '<div><label for="xs-sub">Part of the task</label><select id="xs-sub" data-xs="sub"><option value=""' + (x.sub === '' ? ' selected' : '') + '>Whole task</option>' + subs.map(p => '<option value="' + p[0] + '"' + (String(p[0]) === x.sub ? ' selected' : '') + '>' + h(p[1].t) + '</option>').join('') + '</select></div>' : '') +
+    '<div class="two"><div><label for="xs-start">Starts</label><input id="xs-start" type="time" step="900" data-xs="start" value="' + h(x.start) + '"></div><div><label for="xs-min">Minutes</label><input id="xs-min" type="number" min="5" max="720" step="5" inputmode="numeric" data-xs="minutes" value="' + h(x.minutes) + '"></div></div>' +
+    '<div class="chips" role="group" aria-label="Length">' + [15, 30, 45, 60, 90, 120].map(m => '<button class="chipb" data-act="xsMin" data-v="' + m + '" aria-pressed="' + (+x.minutes === m) + '">' + dur(m) + '</button>').join('') + '</div></div>' +
+    '<div class="f-foot">' + (x.id ? '<button class="btn btn-quiet" data-act="xsDel">Delete</button>' : '<button class="btn btn-quiet" data-act="xsClose">Cancel</button>') + '<button class="btn btn-primary" data-act="xsSave">Save</button></div></div>';
+}
+function openX(){ xFrom = document.activeElement; xsheetEl.hidden = false; xsheetEl.innerHTML = vXs(); document.documentElement.style.overflow = 'hidden'; const p = xsheetEl.querySelector('.f-panel'); if(p) p.focus({preventScroll:true}); }
+function closeX(){
+  if(!S.xs) return;
+  S.xs = null; xsheetEl.hidden = true; xsheetEl.innerHTML = ''; document.documentElement.style.overflow = (S.modal || S.fsheet) ? 'hidden' : '';
+  if(xFrom && document.contains(xFrom) && xFrom.focus) xFrom.focus(); xFrom = null;
+}
+function xsPaint(){
+  if(!S.xs) return;
+  const ae = document.activeElement, id = ae && xsheetEl.contains(ae) ? ae.id : '', top = (xsheetEl.querySelector('.m-body') || {}).scrollTop || 0;
+  xsheetEl.innerHTML = vXs();
+  const b = xsheetEl.querySelector('.m-body'); if(b) b.scrollTop = top;
+  if(id){ const el = document.getElementById(id); if(el) el.focus({preventScroll:true}); }
+}
+function openBlock(id, taskId){
+  const d = S.cal.date, b = id && S.planner_blocks.find(x => x.id === id), mine = S.planner_blocks.filter(x => x.day === d);
+  const nowM = Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 15) * 15, last = mine.length ? Math.max.apply(null, mine.map(x => MIN(x.startTime) + x.minutes)) : 0;
+  S.xs = {kind:'block', id:id || '', day:d, task:b ? b.taskId : (taskId || ''), sub:b && b.subtaskIndex != null ? String(b.subtaskIndex) : '', start:b ? b.startTime : HHMM(Math.min(Math.max(540, nowM, last), 23 * 60)), minutes:b ? b.minutes : 60};
+  openX();
+}
+function moveDeadline(id, day){
+  const t = S.tasks.find(x => x.id === id);
+  if(!t || !isOpen(t) || t.due === day) return;
+  if(isOthers(t)){ S.xs = {kind:'confirm', id:id, day:day}; openX(); return; }
+  patchTask(id, {due:day}); toast('Moved to ' + fmt(day, 'short'));
+}
+function calStep(n){
+  const c = S.cal;
+  if(c.view === 'month'){ const d = parse(c.date); d.setDate(1); d.setMonth(d.getMonth() + n); c.date = ymd(d); c.sel = c.date.slice(0, 7) === today().slice(0, 7) ? today() : c.date; }
+  else c.date = addDays(c.date, c.view === 'week' ? 7 * n : n);
+  render();
+}
+
+/* ---- dragging a task card to another day moves its deadline (mouse: drag; touch: press and hold) ---- */
+let drag = null;
+const dropAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('[data-drop]'); };
+function moveGhost(x, y){ const d = drag; if(!d || !d.ghost) return; d.ghost.style.left = (x - d.gw / 2) + 'px'; d.ghost.style.top = (y - 18) + 'px'; d.lx = x; d.ly = y; }
+function beginDrag(){
+  const d = drag; if(!d) return;
+  d.active = true;
+  const r = d.el.getBoundingClientRect(), g = d.el.cloneNode(true);
+  g.classList.add('ghost'); g.removeAttribute('data-act'); g.removeAttribute('data-drag'); d.gw = Math.min(r.width, 280); g.style.width = d.gw + 'px'; document.body.appendChild(g); d.ghost = g;
+  d.el.classList.add('lift'); document.body.classList.add('dragging');
+  try{ if(navigator.vibrate) navigator.vibrate(10); }catch(e){}
+  moveGhost(d.lx, d.ly);
+  d.edge = setInterval(() => { if(!drag) return; if(drag.ly < 90) window.scrollBy(0, -14); else if(drag.ly > innerHeight - 130) window.scrollBy(0, 14); }, 16);
+}
+function endDrag(cancel){
+  if(!drag) return;
+  const d = drag; drag = null; clearTimeout(d.timer); clearInterval(d.edge);
+  if(!d.active) return;
+  if(d.ghost) d.ghost.remove();
+  d.el.classList.remove('lift'); document.body.classList.remove('dragging'); if(d.over) d.over.classList.remove('drop');
+  noClickUntil = Date.now() + 350;
+  if(!cancel && d.over) moveDeadline(d.id, d.over.dataset.drop);
+}
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest('[data-drag]'); if(!c || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  drag = {id:c.dataset.drag, el:c, x0:e.clientX, y0:e.clientY, lx:e.clientX, ly:e.clientY, active:false, touch:e.pointerType !== 'mouse', ghost:null, over:null};
+  if(drag.touch) drag.timer = setTimeout(() => { if(drag && !drag.active) beginDrag(); }, 320);
+});
+document.addEventListener('pointermove', e => {
+  if(!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  drag.lx = e.clientX; drag.ly = e.clientY;
+  if(!drag.active){
+    if(drag.touch){ if(Math.hypot(dx, dy) > 9){ clearTimeout(drag.timer); drag = null; } return; }
+    if(Math.hypot(dx, dy) > 6) beginDrag(); else return;
+  }
+  moveGhost(e.clientX, e.clientY);
+  const t = dropAt(e.clientX, e.clientY);
+  if(drag.over !== t){ if(drag.over) drag.over.classList.remove('drop'); if(t) t.classList.add('drop'); drag.over = t; }
+});
+document.addEventListener('pointerup', () => endDrag(false));
+document.addEventListener('pointercancel', () => endDrag(true));
+document.addEventListener('touchmove', e => { if(drag && drag.active && e.cancelable) e.preventDefault(); }, {passive:false});
+document.addEventListener('contextmenu', e => { if(e.target.closest('[data-drag]')) e.preventDefault(); });
+
 /* ---------- shell ---------- */
-const NAV = [['dash', ICON.dash, 'Dashboard'], ['todo', ICON.todo, 'To-Do'], ['work', ICON.work, 'Company'], ['personal', ICON.personal, 'Personal'], ['new', ICON.plus, 'New Task'], ['settings', ICON.gear, 'Settings']];
+const NAV = [['dash', ICON.dash, 'Dashboard'], ['todo', ICON.todo, 'To-Do'], ['calendar', ICON.cal, 'Calendar'], ['work', ICON.work, 'Company'], ['personal', ICON.personal, 'Personal'], ['new', ICON.plus, 'New Task'], ['settings', ICON.gear, 'Settings']];
 const TAB_ORDER = ['dash', 'todo', 'new', 'work', 'personal'];
 function shell(){
   const nav = k => NAV.find(n => n[0] === k);
   return '<div class="app" id="shell"><aside class="rail"><div class="brand">' + ICON.gem + 'Progress<br>Dashboard</div>' +
     NAV.map(n => '<button class="nav" data-act="go" data-v="' + n[0] + '" data-nav="' + n[0] + '">' + n[1] + '<span>' + n[2] + '</span>' + (n[0] === 'work' || n[0] === 'personal' || n[0] === 'todo' ? '<span class="cnt" data-cnt="' + n[0] + '"></span>' : '') + '</button>').join('') +
     '<div class="sp"></div><button class="look-btn" data-act="togglePop" aria-haspopup="dialog"><i></i>Appearance</button><div class="who">' + h(S.user && S.user.email || '') + '</div></aside>' +
-    '<main><header class="mtop"><div class="brand" style="padding:0">' + ICON.gem + 'Progress Dashboard</div><div class="row" style="gap:2px"><button class="icon-btn" data-act="togglePop" aria-label="Appearance"><i class="swd"></i></button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">' + ICON.gear + '</button></div></header><div id="view"></div></main></div>' +
+    '<main><header class="mtop"><div class="brand" style="padding:0">' + ICON.gem + 'Progress Dashboard</div><div class="row" style="gap:2px"><button class="icon-btn" data-act="go" data-v="calendar" aria-label="Calendar">' + ICON.cal + '</button><button class="icon-btn" data-act="togglePop" aria-label="Appearance"><i class="swd"></i></button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">' + ICON.gear + '</button></div></header><div id="view"></div></main></div>' +
     '<nav class="tabbar" aria-label="Main">' + TAB_ORDER.map(k => { const n = nav(k); return '<button class="' + (k === 'new' ? 'new' : '') + '" data-act="go" data-v="' + k + '" data-nav="' + k + '" aria-label="' + n[2] + '">' + (k === 'new' ? '<span>' + n[1] + '</span>' : n[1] + n[2]) + '</button>'; }).join('') + '</nav>';
 }
 function navPaint(){
@@ -1013,6 +1272,7 @@ function vModal(){
     '<div class="sec"><div class="lab">Status</div>' + '<select id="m-status" data-mchg="status" aria-label="Status">' + Object.keys(STATUS).map(k => '<option value="' + k + '"' + (k === t.status ? ' selected' : '') + '>' + STATUS[k] + '</option>').join('') + '</select>' + '</div>' +
     '<div class="sec"><div class="lab">Priority</div>' + seg(PRIO.map((l, i) => [i, l]), t.priority || 0, 'mPrio', {label:'Priority'}) + '</div>' +
     '<div class="two"><div><label for="m-target">Category</label><select id="m-target" data-mchg="target">' + opts + '</select></div><div><label for="m-due">Deadline (required)</label><input id="m-due" type="date" data-mchg="due" value="' + h(t.due || '') + '" required></div></div>' +
+    '<div class="sec"><div class="lab">Deadline set by</div>' + seg([['own', 'Me'], ['others', 'Others']], isOthers(t) ? 'others' : 'own', 'mKind', {label:'Deadline set by'}) + (dueMoved(t) ? '<div class="note moved"><span>Originally ' + fmt(t.originalDue, 'short') + ', now ' + fmt(t.due, 'short') + '</span><button class="btn btn-sm" data-act="revertDue" data-id="' + t.id + '">Back to original</button></div>' : '') + '</div>' +
     '<div><label for="m-pct">Progress <span id="m-pct-out">' + pct + '%</span>' + (hasSub ? ' (from subtasks)' : '') + '</label><input id="m-pct" type="range" min="0" max="100" step="5" value="' + pct + '" data-mchg="pct"' + (hasSub || t.status === 'done' ? ' disabled' : '') + '></div>' +
     '<div class="sec"><div class="lab">Subtasks</div>' + (t.subtasks || []).map((s, i) => '<div class="sub-row ' + (s.done ? 'is-done' : '') + '"><button class="chk" data-act="subToggle" data-i="' + i + '" aria-pressed="' + !!s.done + '" aria-label="Toggle subtask">' + ICON.check + '</button><span class="t">' + h(s.t) + '</span><button class="icon-btn" data-act="subDel" data-i="' + i + '" aria-label="Delete subtask">' + ICON.x + '</button></div>').join('') +
     '<div class="row" style="flex-wrap:nowrap"><input id="m-sub" type="text" data-enter="subAdd" placeholder="Add a subtask, press Enter" aria-label="New subtask"><button class="btn btn-sm" data-act="subAdd">Add</button></div></div>' +
@@ -1035,7 +1295,7 @@ function renderModal(){
 }
 
 /* ---------- render ---------- */
-const VIEWS = {dash:vDash, todo:vTodo, work:() => vArea('work'), personal:() => vArea('personal'), new:vNew, settings:vSettings};
+const VIEWS = {dash:vDash, calendar:vCal, todo:vTodo, work:() => vArea('work'), personal:() => vArea('personal'), new:vNew, settings:vSettings};
 let raf = 0;
 function scheduleRender(){ if(!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 function render(){
@@ -1056,11 +1316,11 @@ function render(){
   renderModal();
   document.title = (VIEWS_META[S.view] || 'Progress Dashboard') + ' · Progress Dashboard';
 }
-const ROUTES = ['dash', 'todo', 'work', 'personal', 'new', 'settings'];
+const ROUTES = ['dash', 'calendar', 'todo', 'work', 'personal', 'new', 'settings'];
 function go(v, noPush){
   if(ROUTES.indexOf(v) < 0) v = 'dash';
   if(S.view !== v) S.enter = true;
-  S.view = v; S.askClear = false; closePop(); closeFilter();
+  S.view = v; S.askClear = false; closePop(); closeFilter(); closeX();
   if(!noPush && location.hash !== '#' + v) try{ history.pushState(null, '', '#' + v); }catch(e){}
   window.scrollTo(0, 0); render();
 }
@@ -1130,6 +1390,32 @@ const ACT = {
   toggleFocus(b){ const t = findT(b); if(!t) return; b.classList.toggle('on'); animThen(b, 'pop-a', 320, () => patchTask(t.id, {focusDate:t.focusDate === today() ? '' : today()})); },
   openTask(b){ openModal(b.dataset.id); },
   closeModal(){ closeModal(); },
+  calView(b){ const c = S.cal; c.view = b.dataset.v; if(c.view === 'month') c.sel = c.date; render(); },
+  calPrev(){ calStep(-1); }, calNext(){ calStep(1); },
+  calToday(){ S.cal.date = today(); S.cal.sel = today(); render(); },
+  calSel(b){ if(Date.now() < noClickUntil) return; S.cal.sel = b.dataset.d; render(); },
+  calDay(b){ S.cal.view = 'day'; S.cal.date = b.dataset.d; if(S.view !== 'calendar') go('calendar'); else { render(); window.scrollTo(0, 0); } },
+  openWeek(){ S.cal.view = 'week'; S.cal.date = today(); S.cal.sel = today(); go('calendar'); },
+  pbNew(b){ openBlock('', b.dataset.task || ''); },
+  pbEdit(b){ openBlock(b.dataset.id); },
+  xsClose(){ closeX(); },
+  xsMin(b){ S.xs.minutes = +b.dataset.v; xsPaint(); },
+  cfmYes(){ const x = S.xs; closeX(); if(x && x.kind === 'confirm'){ patchTask(x.id, {due:x.day}); toast('Moved to ' + fmt(x.day, 'short')); } },
+  xsDel(){ const x = S.xs; closeX(); if(x && x.id) write('planner_blocks/' + x.id, 'delete'); },
+  xsSave(){
+    const x = S.xs, q = id => (document.getElementById(id) || {}).value;
+    const task = q('xs-task') || x.task, min = Math.round(+q('xs-min')), start = q('xs-start') || x.start, sub = q('xs-sub');
+    const t = S.tasks.find(y => y.id === task);
+    if(!t){ toast('Choose a task.'); return; }
+    if(!(min >= 5 && min <= 720)){ toast('Minutes must be 5 to 720.'); return; }
+    if(!start){ toast('Choose a start time.'); return; }
+    const si = sub === undefined || sub === '' ? null : +sub, label = si != null && t.subtasks && t.subtasks[si] ? t.subtasks[si].t : t.title;
+    const data = {day:x.day, taskId:t.id, subtaskIndex:si, label:label.slice(0, 300), startTime:start, minutes:min};
+    closeX();
+    if(x.id) write('planner_blocks/' + x.id, 'update', data); else write('planner_blocks/' + newId(), 'set', data);
+    const clash = S.external_events.some(e => e.day <= x.day && (e.endDay || e.day) >= x.day && !e.allDay && e.startTime && MIN(start) < evEnd(e) && MIN(e.startTime) < MIN(start) + min);
+    if(clash) toast('Saved. It overlaps an appointment.');
+  },
   todoDay(b){ S.td.day = b.dataset.v; },
   todoAdd(){
     const text = S.td.text.trim();
@@ -1154,6 +1440,7 @@ const ACT = {
   filterReset(b){ const a = b.dataset.a; Object.assign(S.f[a], FILTER_DEFAULT); render(); fsheetPaint(); },
   ntArea(b){ S.nt.area = b.dataset.v; S.nt.cat = ''; S.nt.newCat = ''; render(); },
   ntPrio(b){ S.nt.prio = +b.dataset.v; },
+  ntDl(b){ S.nt.dl = b.dataset.v; },
   ntDue(b){ S.nt.due = b.dataset.v; const el = document.getElementById('nt-due'); if(el) el.value = S.nt.due; ntPaint(); },
   ntPick(b){ S.nt.pick = !S.nt.pick; b.setAttribute('aria-pressed', String(S.nt.pick)); },
   ntSubAdd(){ const el = document.getElementById('nt-sub'), v = el && el.value.trim(); if(!v) return; S.nt.subs.push(v.slice(0, 300)); render(); const n = document.getElementById('nt-sub'); if(n) n.focus(); },
@@ -1167,7 +1454,7 @@ const ACT = {
     let pid = n.cat, area = n.area;
     if(n.cat === '__new'){ pid = newId(); write('projects/' + pid, 'set', {name:n.newCat.trim().slice(0, 80), area:area, color:'c' + (1 + S.projects.length % 6), archived:false, createdAt:nowIso()}); }
     else { const p = proj(pid); if(p) area = p.area; }
-    createTask({title:n.title.trim().slice(0, 300), area:area, projectId:pid, due:n.due, priority:n.prio, notes:n.notes.slice(0, 5000), subtasks:n.subs.map(s => ({t:s, done:false})), focusDate:n.pick ? today() : ''});
+    createTask({title:n.title.trim().slice(0, 300), area:area, projectId:pid, due:n.due, priority:n.prio, notes:n.notes.slice(0, 5000), subtasks:n.subs.map(s => ({t:s, done:false})), focusDate:n.pick ? today() : '', deadlineKind:n.dl === 'others' ? 'others' : 'own', originalDue:n.dl === 'others' ? n.due : ''});
     toast('Task created');
     S.nt = {area:area, cat:pid, newCat:'', title:'', due:'', prio:0, notes:'', subs:[], pick:false}; render();
     const el = document.getElementById('nt-title'); if(el) el.focus();
@@ -1192,6 +1479,8 @@ const ACT = {
     S.askClear = false; toast('Sample items deleted');
   },
   mPrio(b){ patchTask(S.modal, {priority:+b.dataset.v}); },
+  mKind(b){ patchTask(S.modal, {deadlineKind:b.dataset.v}); },
+  revertDue(b){ const t = findT(b); if(!t || !dueMoved(t)) return; const back = t.originalDue; patchTask(t.id, {due:back}); toast('Back to ' + fmt(back, 'short')); },
   subAdd(){ const el = document.getElementById('m-sub'); const v = el && el.value.trim(); const t = S.tasks.find(x => x.id === S.modal); if(!v || !t) return; patchTask(t.id, {subtasks:(t.subtasks || []).concat([{t:v.slice(0, 300), done:false}])}); el.value = ''; },
   subToggle(b){ const t = S.tasks.find(x => x.id === S.modal); if(!t) return; patchTask(t.id, {subtasks:t.subtasks.map((x, i) => i === +b.dataset.i ? {t:x.t, done:!x.done} : x)}); },
   subDel(b){ const t = S.tasks.find(x => x.id === S.modal); if(!t) return; patchTask(t.id, {subtasks:t.subtasks.filter((x, i) => i !== +b.dataset.i)}); },
@@ -1211,6 +1500,7 @@ const ACT = {
 };
 
 document.addEventListener('click', e => {
+  if(Date.now() < noClickUntil && e.target.closest('[data-drag]')){ e.preventDefault(); e.stopPropagation(); return; }
   const b = e.target.closest('[data-act]');
   if(S.popOpen && !e.target.closest('.pop') && !e.target.closest('[data-act="togglePop"]')) closePop();
   if(!e.target.closest('.dd')) closeDD();
@@ -1246,12 +1536,14 @@ document.addEventListener('change', e => {
     else if(k === 'due'){ if(!v){ toast('Every task needs a deadline.'); renderModal(); } else patchTask(S.modal, {due:v}); }
     else patchTask(S.modal, {[k]:v.slice(0, 5000)});
   }
+  if(el.dataset.xs && S.xs){ const k = el.dataset.xs; S.xs[k === 'start' ? 'start' : k] = el.value; if(k === 'task') S.xs.sub = ''; xsPaint(); }
   if(el.dataset.rstatus && STATUS[el.value]) patchTask(el.dataset.rstatus, {status:el.value});
   if(el.dataset.pchg === 'name'){ const v = el.value.trim(); if(v) write('projects/' + el.dataset.id, 'update', {name:v.slice(0, 80)}); }
 });
 document.addEventListener('keydown', e => {
   if(e.key === 'Escape'){
-    if(S.modal) closeModal();
+    if(S.xs) closeX();
+    else if(S.modal) closeModal();
     else if(S.fsheet) closeFilter();
     else if(S.popOpen) closePop(true);
     else { const open = document.querySelector('.dd-m:not([hidden])'); if(open){ const t = open.parentNode.querySelector('.dd-b'); closeDD(); if(t) t.focus(); } }
