@@ -30,6 +30,7 @@ const T = {
     {id: 'd4', user_id: 'u1', text: 'Look into a standing desk', day: null, done: false, done_at: null, created_at: '2026-11-01T04:00:00Z'},
     {id: 'dx', user_id: 'u2', text: 'USER 2 PRIVATE TODO', day: '2026-11-02', done: false, done_at: null, created_at: '2026-11-01T05:00:00Z'}
   ],
+  notes: [{id: 'n1', user_id: 'u1', body: 'call supplier about bags tmrw, and prep Q1 plan by 15 jan', status: 'inbox', items: [], created_at: '2026-11-01T01:00:00Z'}, {id: 'n2', user_id: 'u1', body: 'just a thought', status: 'note', items: [], created_at: '2026-11-01T02:00:00Z'}, {id: 'nx', user_id: 'u2', body: 'not mine', status: 'inbox', items: [], created_at: '2026-11-01T03:00:00Z'}],
   external_events: [], planner_blocks: [], deadline_moves: [{id: 'm1', user_id: 'u1', task_id: 't2', from_due: '2026-11-01', to_due: '2026-11-03', moved_at: '2026-11-01T03:00:00Z', moved_by: 'app'}],
   checkins: [{user_id: 'u1', date: '2026-11-02', body: 2, mind: 2, mode: 'relax', note: '', wrap: ''}, {user_id: 'u2', date: '2026-11-02', body: 5, mind: 5, mode: 'push', note: 'u2', wrap: ''}]
 };
@@ -69,7 +70,7 @@ ok(r.status === 200 && r.json.result.protocolVersion === '2025-03-26' && r.json.
 r = await post({jsonrpc: '2.0', method: 'notifications/initialized'}, TOKENS.rw); ok(r.status === 202, 'notification returns 202', r);
 r = await post({jsonrpc: '2.0', id: 2, method: 'tools/list'}, TOKENS.rw);
 const names = r.json.result.tools.map(t => t.name);
-ok(names.length === 29 && ['delete_task', 'save_checkin', 'restore_task', 'list_todos', 'add_todo', 'update_todo'].every(n => names.includes(n)), 'tool list has 29', names);
+ok(names.length === 32 && ['delete_task', 'save_checkin', 'restore_task', 'list_todos', 'add_todo', 'update_todo'].every(n => names.includes(n)), 'tool list has 32', names);
 ok(r.json.result.tools.find(t => t.name === 'delete_task').annotations.destructiveHint === true && r.json.result.tools.find(t => t.name === 'update_task').annotations.destructiveHint === false, 'only delete_task is flagged destructive');
 ok(r.json.result.tools.every(t => t.inputSchema.type === 'object' && t.annotations), 'schemas and annotations present');
 ok(r.json.result.tools.find(t => t.name === 'list_tasks').annotations.readOnlyHint === true && r.json.result.tools.find(t => t.name === 'add_task').annotations.readOnlyHint === false, 'readOnlyHint set correctly');
@@ -285,6 +286,18 @@ c = await call('planner_history', {days: 7}, TOKENS.ro); ok(c.data.days.length =
 { const noTable = {from: t => { if(t !== 'planner_blocks') return from(t); const o = {select: () => o, eq: () => o, order: () => o, range: () => o, then: res => res({data: null, error: {message: 'relation "public.planner_blocks" does not exist'}})}; return o; }};
   const rr = await handle(new Request('https://x.test/', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + TOKENS.rw}, body: JSON.stringify({jsonrpc: '2.0', id: 9, method: 'tools/call', params: {name: 'get_planner', arguments: {}}})}), {db: noTable, tz: 'Asia/Bangkok', now: deps.now});
   const txt = await rr.text(); ok(/calendar_planner\.sql/.test(txt) && !/does not exist/.test(txt), 'missing planner table gives a plain message', txt.slice(0, 200)); }
+
+// ---- smart notes ----
+c = await call('list_notes', {}, TOKENS.ro); ok(c.data.count === 1 && c.data.notes[0].id === 'n1', 'inbox lists only the owner waiting notes', c.data);
+c = await call('propose_note_items', {note_id: 'n1', items: [{kind: 'todo', title: 'Call supplier about bags', day: 'tomorrow', why: 'said tmrw'}, {kind: 'task', title: 'Prepare Q1 plan', area: 'work', category: 'Sales', due: '2026-01-15', priority: 'High', deadline_type: 'others'}]});
+ok(c.data.ok && c.data.proposed === 2 && T.notes[0].status === 'proposed' && T.notes[0].items[0].state === 'pending' && T.notes[0].items[0].day === '2026-11-03' && T.notes[0].items[1].priority === 1 && T.notes[0].items[1].deadline_type === 'others', 'proposals are stored as pending', c.data);
+ok(T.tasks.every(t => t.title !== 'Prepare Q1 plan') && T.todos.every(t => t.text !== 'Call supplier about bags'), 'proposing creates nothing');
+c = await call('propose_note_items', {note_id: 'n2', items: []}); ok(c.err && /plain note/.test(c.data), 'plain notes are left alone');
+c = await call('propose_note_items', {note_id: 'nx', items: []}); ok(c.err, 'cannot touch user 2 note');
+c = await call('propose_note_items', {note_id: 'n1', items: [{kind: 'event', title: 'x'}]}); ok(c.err && /task or todo/.test(c.data), 'bad kind rejected');
+c = await call('propose_note_items', {note_id: 'n1', items: []}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'read-only token cannot propose');
+c = await call('add_note', {body: 'remember the audit', sort: false}); ok(c.data.ok && T.notes.some(n => n.body === 'remember the audit' && n.status === 'note'), 'add_note saves a plain note', c.data);
+c = await call('add_note', {body: 'x'.repeat(20001)}); ok(c.err, 'huge note rejected');
 
 console.log(bad ? `\n${bad} of ${n} checks FAILED` : `\nALL ${n} CHECKS PASSED`);
 process.exit(bad ? 1 : 0);

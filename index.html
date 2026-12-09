@@ -388,6 +388,34 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 }
 @media (pointer:coarse){.ccard{cursor:pointer}}
 
+
+/* ---------- notes ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ncap{margin-top:14px}
+.ncap textarea{width:100%;min-height:92px;resize:vertical;font-size:16px;line-height:1.5}
+.ncap-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.nlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.ncard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);color:var(--ink);min-width:0;transition:border-color .2s,transform .2s}
+.ncard:hover{border-color:var(--gB);transform:translateY(-2px)}
+.ncard .nt{font-weight:800;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ncard .nr{color:var(--ink2);font-size:13.5px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px;font-size:12px}
+.nst{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:800;background:var(--surface2);color:var(--ink2)}
+.nst.ns-proposed{color:var(--p1);background:color-mix(in srgb,var(--p1) 15%,transparent)}
+.nst.ns-inbox{color:var(--ink2)}
+.nsrc{display:flex;flex-direction:column;gap:2px;text-align:left;width:100%;padding:0 0 12px;margin-bottom:4px;border-bottom:1px solid var(--line);color:var(--ink);font-weight:800}
+.nsrc .faint{font-size:12px;font-weight:700}
+.nitem{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.nitem:last-child{border-bottom:0;padding-bottom:0}
+.nitem.done{opacity:.65}
+.nit{display:flex;gap:8px;align-items:baseline}
+.nk{flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
+.nmeta{color:var(--ink2);font-size:13px}.nmeta .nodue{color:var(--bad)}
+.nwhy{color:var(--ink2);font-size:13px;font-style:italic}
+.nact{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.nbody{width:100%;min-height:180px;font-size:16px;line-height:1.55;resize:vertical}
+.f-panel.tall{max-height:min(760px,calc(100% - 32px))}
+
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -480,6 +508,7 @@ const ICON = {
   later:svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 16),
   filter:svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 17),
   flag:svg('<path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/>', 14),
+  note:svg('<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7.5h4M9 12h6M9 16h6"/>'),
   cal:svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
   chevL:svg('<path d="M14.5 6l-6 6 6 6"/>', 18),
   chevR:svg('<path d="M9.5 6l6 6-6 6"/>', 18),
@@ -506,14 +535,14 @@ const ACCENTS = {
   ruby:{n:'Ruby', s:['#A50E28', '#FF5C7A']}, sapphire:{n:'Sapphire', s:['#0B3BC2', '#5B9BFF']}, emerald:{n:'Emerald', s:['#056A47', '#3DE0AC']},
   amethyst:{n:'Amethyst', s:['#5B21B6', '#C4A4FF']}, topaz:{n:'Topaz', s:['#A64B07', '#FFC94A']}
 };
-const VIEWS_META = {dash:'Dashboard', calendar:'Calendar', todo:'To-Do', work:'Company', personal:'Personal', new:'New Task', settings:'Settings'};
+const VIEWS_META = {dash:'Dashboard', calendar:'Calendar', notes:'Notes', todo:'To-Do', work:'Company', personal:'Personal', new:'New Task', settings:'Settings'};
 
 /* ---------- state ---------- */
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const S = {
   view:'dash', enter:true, sb:null, user:null, auth:'checking', login:{email:'', pass:''}, loginErr:'', loginBusy:false, loaded:{tasks:false, projects:false, checkins:false},
-  tasks:[], projects:[], checkins:[], todos:[], todosOk:null, td:{text:'', day:'today'}, external_events:[], planner_blocks:[], calOk:null, cal:{view:'week', date:today(), sel:today()}, xs:null, cfm:null,
+  tasks:[], projects:[], checkins:[], todos:[], todosOk:null, td:{text:'', day:'today'}, external_events:[], planner_blocks:[], calOk:null, notes:[], notesOk:null, nn:{text:'', plain:false}, nv:{tab:'review', q:''}, cal:{view:'week', date:today(), sel:today()}, xs:null, cfm:null,
   theme:document.documentElement.getAttribute('data-theme') || 'dark', accent:document.documentElement.getAttribute('data-accent') || 'ruby', motion:document.documentElement.getAttribute('data-motion') || 'subtle',
   subs:lsGet('pd.subs') === 'hide' ? 'hide' : 'show',
   f:{work:{cat:'all', sort:'priority', show:'open', q:''}, personal:{cat:'all', sort:'priority', show:'open', q:''}},
@@ -534,14 +563,15 @@ let viewEl = null;
 /* The URL and publishable key are meant to be public. Row Level Security in the database keeps the data private to the signed-in account. */
 const SB_URL = 'https://jmeadtbypbxuorsszvip.supabase.co';
 const SB_KEY = 'sb_publishable_ygmhcv2jSBdj8XpWgSv-4w_tVc6AUw7';
-const KEY_OF = {tasks:'id', projects:'id', checkins:'date', todos:'id', external_events:'id', planner_blocks:'id'};
+const KEY_OF = {tasks:'id', projects:'id', checkins:'date', todos:'id', external_events:'id', planner_blocks:'id', notes:'id'};
 const FIELDS = {
   tasks:['title', 'area', 'projectId', 'status', 'priority', 'due', 'pct', 'notes', 'subtasks', 'log', 'focusDate', 'createDate', 'doneDate', 'touchDate', 'createdAt', 'updatedAt', 'example', 'deadlineKind', 'originalDue'],
   projects:['name', 'area', 'color', 'archived', 'createdAt', 'example'],
   checkins:['date', 'body', 'mind', 'mode', 'note', 'wrap', 'at', 'example'],
   todos:['text', 'day', 'done', 'doneAt', 'createdAt'],
   external_events:['title', 'day', 'endDay', 'startTime', 'endTime', 'allDay', 'location', 'calendar'],
-  planner_blocks:['day', 'taskId', 'subtaskIndex', 'label', 'startTime', 'minutes']
+  planner_blocks:['day', 'taskId', 'subtaskIndex', 'label', 'startTime', 'minutes'],
+  notes:['body', 'status', 'items', 'createdAt']
 };
 const COL = {at:'checked_at'};
 const NULLABLE = {due:1, focusDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1, originalDue:1, endDay:1, startTime:1, endTime:1, subtaskIndex:1};
@@ -559,15 +589,21 @@ function toRow(kind, doc){
 /* Everything coming back from the database is checked before it can reach the page.
    Ids, statuses, colours and similar values end up inside HTML attributes and class names, so only known-safe shapes are accepted. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
-const ENUMS = {deadlineKind:['own', 'others'], status:['todo', 'doing', 'blocked', 'awaiting', 'done'], area:['work', 'personal'], mode:['push', 'standard', 'maintain', 'relax']};
+const ENUMS = {noteStatus:['inbox', 'proposed', 'filed', 'note'], deadlineKind:['own', 'others'], status:['todo', 'doing', 'blocked', 'awaiting', 'done'], area:['work', 'personal'], mode:['push', 'standard', 'maintain', 'relax']};
+const cleanItems = v => (Array.isArray(v) ? v : []).slice(0, 12).map((i, n) => {
+  if(!i || typeof i !== 'object') return null;
+  const D = /^\d{4}-\d{2}-\d{2}$/;
+  return {id:SAFE_ID.test(String(i.id)) ? String(i.id) : 'i' + n, kind:i.kind === 'todo' ? 'todo' : 'task', title:String(i.title || '').slice(0, 300), state:['pending', 'approved', 'skipped'].indexOf(i.state) >= 0 ? i.state : 'pending', why:String(i.why || '').slice(0, 300),
+    area:i.area === 'personal' ? 'personal' : 'work', category:String(i.category || '').slice(0, 80), due:D.test(String(i.due || '')) ? i.due : '', priority:[0, 1, 2].indexOf(+i.priority) >= 0 ? +i.priority : 0, deadline_type:i.deadline_type === 'others' ? 'others' : 'own', notes:String(i.notes || '').slice(0, 2000), day:D.test(String(i.day || '')) ? i.day : '', taskId:SAFE_ID.test(String(i.taskId || '')) ? String(i.taskId) : ''};
+}).filter(Boolean);
 function fromRow(kind, r){
   const id = String(r[KEY_OF[kind]] == null ? '' : r[KEY_OF[kind]]);
   if(kind === 'checkins' ? !/^\d{4}-\d{2}-\d{2}$/.test(id) : !SAFE_ID.test(id)) return null;
   const o = {id:id};
   FIELDS[kind].forEach(k => {
     let v = r[snake(k)];
-    if(v == null) v = (k === 'subtasks' || k === 'log') ? [] : (k === 'example' || k === 'archived' || k === 'done' || k === 'allDay') ? false : (k === 'pct' || k === 'priority') ? 0 : '';
-    if(ENUMS[k]) v = ENUMS[k].indexOf(v) >= 0 ? v : (k === 'mode' ? '' : ENUMS[k][0]);
+    if(v == null) v = (k === 'subtasks' || k === 'log' || k === 'items') ? [] : (k === 'example' || k === 'archived' || k === 'done' || k === 'allDay') ? false : (k === 'pct' || k === 'priority') ? 0 : '';
+    if(ENUMS[k] && !(k === 'status' && kind === 'notes')) v = ENUMS[k].indexOf(v) >= 0 ? v : (k === 'mode' ? '' : ENUMS[k][0]);
     if(k === 'priority') v = [0, 1, 2].indexOf(+v) >= 0 ? +v : 0;
     if(k === 'startTime' || k === 'endTime') v = /^\d{2}:\d{2}/.test(String(v)) ? String(v).slice(0, 5) : '';
     if(k === 'subtaskIndex') v = (v === '' || v == null || !(+v >= 0)) ? null : Math.min(+v, 999);
@@ -575,6 +611,9 @@ function fromRow(kind, r){
     if(k === 'taskId' && !SAFE_ID.test(String(v))) v = '';
     if((k === 'originalDue' || k === 'endDay') && v !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(v))) v = '';
     if(k === 'title' && kind === 'external_events') v = String(v).slice(0, 300);
+    if(k === 'status' && kind === 'notes') v = ENUMS.noteStatus.indexOf(v) >= 0 ? v : 'inbox';
+    if(k === 'body') v = String(v).slice(0, 20000);
+    if(k === 'items') v = cleanItems(v);
     if(k === 'pct') v = Math.min(100, Math.max(0, Math.round(+v) || 0));
     if(k === 'text') v = String(v).slice(0, 300);
     if(k === 'done') v = !!v;
@@ -626,6 +665,7 @@ function createTask(o){
   const doc = Object.assign({title:'', area:'work', projectId:'', status:'todo', priority:0, due:'', pct:0, notes:'', subtasks:[], log:[],
     focusDate:'', createDate:t, doneDate:'', touchDate:t, createdAt:nowIso(), updatedAt:nowIso(), deadlineKind:'own', originalDue:''}, o);
   write('tasks/' + id, 'set', doc);
+  return id;
 }
 function patchTask(id, patch){
   const t = S.tasks.find(x => x.id === id);
@@ -659,6 +699,7 @@ async function loadAll(){
     S.checkins = c.map(r => fromRow('checkins', r)).filter(Boolean);
   }catch(e){ toast('Could not load data: ' + ((e && e.message) || 'error')); }
   try{ S.todos = (await fetchAll('todos')).map(r => fromRow('todos', r)).filter(Boolean); S.todosOk = true; }catch(e){ S.todosOk = false; }
+  try{ S.notes = (await fetchAll('notes')).map(r => fromRow('notes', r)).filter(Boolean); S.notesOk = true; }catch(e){ S.notesOk = false; }
   try{
     const [ev, pb] = await Promise.all([fetchAll('external_events'), fetchAll('planner_blocks')]);
     S.external_events = ev.map(r => fromRow('external_events', r)).filter(Boolean); S.planner_blocks = pb.map(r => fromRow('planner_blocks', r)).filter(Boolean); S.calOk = true;
@@ -684,7 +725,7 @@ function onSession(session){
     if(first){ loadAll(); subscribeRealtime(); }
   } else {
     unsubscribeRealtime();
-    S.user = null; S.auth = 'out'; S.tasks = []; S.projects = []; S.checkins = []; S.todos = []; S.todosOk = null; S.external_events = []; S.planner_blocks = []; S.calOk = null;
+    S.user = null; S.auth = 'out'; S.tasks = []; S.projects = []; S.checkins = []; S.todos = []; S.todosOk = null; S.external_events = []; S.planner_blocks = []; S.calOk = null; S.notes = []; S.notesOk = null;
     S.loaded = {tasks:false, projects:false, checkins:false};
     S.view = 'dash'; S.draft = null; closeModal();
   }
@@ -813,7 +854,9 @@ function vDash(){
     (wk.nodue ? '<div class="mini"><span>Without a deadline</span><b style="color:var(--bad)">' + wk.nodue + '</b></div>' : '') + '</section>';
   const todayBlocks = S.planner_blocks.filter(b => b.day === t).sort((x, y) => MIN(x.startTime) - MIN(y.startTime));
   const planCard = '<section class="card"><div class="ch"><h2>Today’s plan</h2><span class="sub">' + (todayBlocks.length ? dur(todayBlocks.reduce((n, b) => n + b.minutes, 0)) + ' planned' : 'Nothing planned') + '</span><span class="right"><button class="btn btn-sm" data-act="calDay" data-d="' + t + '" data-go="1">Planner</button></span></div>' + (todayBlocks.length ? '<div class="clist">' + todayBlocks.slice(0, 6).map(b => '<div class="cevt plan' + (blockDone(b) ? ' is-done' : '') + '"><span class="tm">' + b.startTime + '</span><span class="t">' + h(b.label) + '</span><span class="wasm">' + dur(b.minutes) + '</span></div>').join('') + '</div>' : '<p class="empty">Plan the day in blocks, or ask your assistant to propose one.</p>') + '</section>';
-  const banner = examples ? '<div class="banner"><span>' + examples + ' sample items are still in your data.</span><button class="btn btn-sm" data-act="nav" data-v="settings" data-tab="account">Review in Settings</button></div>' : '';
+  const np = S.notesOk ? pendingItems().length : 0;
+  const nbanner = np ? '<div class="banner"><span>' + plural(np, 'proposal') + ' from your notes ' + (np === 1 ? 'is' : 'are') + ' waiting for review.</span><button class="btn btn-sm" data-act="go" data-v="notes">Review</button></div>' : '';
+  const banner = nbanner + (examples ? '<div class="banner"><span>' + examples + ' sample items are still in your data.</span><button class="btn btn-sm" data-act="nav" data-v="settings" data-tab="account">Review in Settings</button></div>' : '');
   return '<div class="page-h"><div><h1>Hi, Punn</h1><p class="date">' + fmt(t, 'long') + '</p></div></div>' + banner +
     '<div class="grid2"><div class="col">' + prio + (S.calOk ? planCard : '') + '</div><div class="col">' + week + ckCard() + '</div></div>';
 }
@@ -1146,6 +1189,8 @@ function calDay(){
 /* ---- sheets: the block editor and the "move a deadline set by others?" check ---- */
 function vXs(){
   const x = S.xs;
+  if(x.kind === 'note') return vNoteSheet(x);
+  if(x.kind === 'item') return vItemSheet(x);
   if(x.kind === 'confirm'){
     const t = S.tasks.find(y => y.id === x.id); if(!t) return '';
     return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Move deadline"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">Move this deadline?</h2></div>' +
@@ -1239,21 +1284,102 @@ document.addEventListener('pointercancel', () => endDrag(true));
 document.addEventListener('touchmove', e => { if(drag && drag.active && e.cancelable) e.preventDefault(); }, {passive:false});
 document.addEventListener('contextmenu', e => { if(e.target.closest('[data-drag]')) e.preventDefault(); });
 
+/* ---------- Smart Notes: jot freely, an assistant proposes, you approve ---------- */
+const NSTAT = {inbox:'Waiting for sorting', proposed:'To review', filed:'Sorted', note:'Note'};
+const noteTitle = n => { const l = String(n.body || '').split('\n').find(x => x.trim()) || 'Empty note'; return l.length > 90 ? l.slice(0, 89) + '…' : l; };
+const noteRest = n => { const ls = String(n.body || '').split('\n').filter(x => x.trim()); return ls.slice(1).join(' ').slice(0, 140); };
+const pendingItems = () => { const o = []; S.notes.filter(n => n.status === 'proposed').forEach(n => n.items.forEach(i => { if(i.state === 'pending') o.push({n, i}); })); return o; };
+const notesSorted = () => S.notes.slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+function itemMeta(i){
+  if(i.kind === 'todo') return 'To-Do · ' + (i.day ? fmt(i.day, 'dm') : 'someday');
+  const p = i.category ? i.category : 'General';
+  return (i.area === 'personal' ? 'Personal' : 'Company') + ' › ' + h(p) + ' · ' + (i.due ? fmt(i.due, 'dm') : '<b class="nodue">no deadline yet</b>') + (i.priority ? ' · ' + PRIO[i.priority] : '') + (i.deadline_type === 'others' ? ' · set by others' : '');
+}
+function itemRow(n, i){
+  return '<div class="nitem"><div class="nit"><span class="nk">' + (i.kind === 'todo' ? 'To-Do' : 'Task') + '</span><b>' + h(i.title) + '</b></div><div class="nmeta">' + (i.kind === 'todo' ? itemMeta(i) : itemMeta(i).replace(/^([^›]*›)/, '$1')) + '</div>' + (i.why ? '<div class="nwhy">' + h(i.why) + '</div>' : '') +
+    '<div class="nact"><button class="btn btn-sm btn-primary" data-act="nApprove" data-n="' + n.id + '" data-i="' + i.id + '">Approve</button><button class="btn btn-sm" data-act="nEdit" data-n="' + n.id + '" data-i="' + i.id + '">Edit</button><button class="btn btn-sm btn-quiet" data-act="nSkip" data-n="' + n.id + '" data-i="' + i.id + '">Skip</button></div></div>';
+}
+function vNotes(){
+  if(S.notesOk === false) return '<div class="page-h"><div><h1>Notes</h1></div></div><section class="card"><h2>One-time setup needed</h2><p class="muted" style="margin-top:8px;max-width:60ch">Smart Notes needs a small addition to your database. Run supabase/updates/2026-12-09_03_smart_notes.sql in the Supabase SQL Editor, then reload this page.</p></section>';
+  if(!ready() || S.notesOk == null) return '<div class="page-h"><div><h1>Notes</h1></div></div>' + skeleton();
+  const v = S.nv, pend = pendingItems(), waiting = S.notes.filter(n => n.status === 'inbox').length;
+  const cap = '<section class="card ncap"><label class="sr" for="n-new">New note</label><textarea id="n-new" data-bind="nn.text" rows="3" placeholder="Jot anything. Type, or tap the mic on your keyboard to dictate."></textarea>' +
+    '<div class="ncap-f"><button class="chipb" data-act="nPlain" aria-pressed="' + (!!S.nn.plain) + '" title="Keep it as a note, never sort it into tasks">Just a note</button><button class="btn btn-primary" data-act="nSave">Save note</button></div></section>';
+  const tabs = seg([['review', 'Review' + (pend.length ? ' · ' + pend.length : '')], ['all', 'All notes']], v.tab, 'nTab', {label:'Notes view', fast:true});
+  let body;
+  if(v.tab === 'review'){
+    const groups = S.notes.filter(n => n.status === 'proposed' && n.items.some(i => i.state === 'pending')).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    body = groups.length ? groups.map(n => '<section class="card"><button class="nsrc" data-act="nOpen" data-n="' + n.id + '"><span class="faint">From your note · ' + fmt((n.createdAt || '').slice(0, 10) || today(), 'dm') + '</span><span>' + h(noteTitle(n)) + '</span></button>' + n.items.filter(i => i.state === 'pending').map(i => itemRow(n, i)).join('') + '</section>').join('')
+      : '<section class="card"><p class="empty">Nothing to review.' + (waiting ? ' ' + plural(waiting, 'note') + ' waiting for your assistant to sort. Ask it to sort your notes.' : '') + '</p></section>';
+  } else {
+    const q = (v.q || '').trim().toLowerCase(), list = notesSorted().filter(n => !q || String(n.body).toLowerCase().indexOf(q) >= 0);
+    body = '<div class="tools"><input class="search" id="n-q" type="search" data-bind="nv.q" data-render="1" placeholder="Search notes" value="' + h(v.q) + '" aria-label="Search notes"></div>' +
+      (list.length ? '<div class="nlist">' + list.map(n => '<button class="ncard" data-act="nOpen" data-n="' + n.id + '"><span class="nt">' + h(noteTitle(n)) + '</span>' + (noteRest(n) ? '<span class="nr">' + h(noteRest(n)) + '</span>' : '') + '<span class="nf"><span class="nst ns-' + n.status + '">' + NSTAT[n.status] + '</span><span class="faint">' + fmt((n.createdAt || '').slice(0, 10) || today(), 'dm') + '</span></span></button>').join('') + '</div>' : '<section class="card"><p class="empty">' + (q ? 'No notes match.' : 'No notes yet. Write the first one above.') + '</p></section>');
+  }
+  return '<div class="page-h nowrap"><div><h1>Notes</h1></div></div>' + cap + '<div class="cal-bar" style="margin-top:6px">' + tabs + '</div>' + body;
+}
+function vNoteSheet(x){
+  const n = S.notes.find(y => y.id === x.id); if(!n) return '';
+  const its = n.items.map(i => {
+    if(i.state === 'pending') return itemRow(n, i);
+    const t = i.taskId && S.tasks.find(y => y.id === i.taskId);
+    return '<div class="nitem done"><div class="nit"><span class="nk">' + (i.kind === 'todo' ? 'To-Do' : 'Task') + '</span><b>' + h(i.title) + '</b></div><div class="nmeta">' + (i.state === 'approved' ? 'Added' + (t ? ' · <button class="was" data-act="nGoTask" data-id="' + t.id + '">open task</button>' : '') : 'Skipped') + '</div></div>';
+  }).join('');
+  return '<div class="m-back" data-act="xsClose"></div><div class="f-panel tall" role="dialog" aria-modal="true" aria-label="Note"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><span class="nst ns-' + n.status + '" style="flex:1">' + NSTAT[n.status] + ' · ' + fmt((n.createdAt || '').slice(0, 10) || today(), 'short') + '</span><button class="icon-btn" data-act="xsClose" aria-label="Close">' + ICON.x + '</button></div>' +
+    '<div class="m-body"><label class="sr" for="xs-nbody">Note</label><textarea id="xs-nbody" class="nbody" data-xs="nbody" rows="9">' + h(n.body) + '</textarea>' + (its ? '<h3 class="faint" style="margin:6px 0 0;font-size:14px">Proposals</h3>' + its : '') + '</div>' +
+    '<div class="f-foot"><button class="btn btn-quiet" data-act="nDel">Delete</button>' + (n.status === 'note' ? '<button class="btn" data-act="nSortAgain">Ask to sort</button>' : n.status === 'inbox' ? '<button class="btn" data-act="nPlainNote">Keep as plain note</button>' : '<button class="btn" data-act="nSortAgain">Sort again</button>') + '</div></div>';
+}
+function vItemSheet(x){
+  const isT = x.k === 'task', projs = S.projects.filter(p => p.area === x.area && !p.archived), known = !x.category || projs.some(p => p.name.toLowerCase() === x.category.toLowerCase());
+  return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Edit proposal"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">Edit proposal</h2><button class="icon-btn" data-act="xsClose" aria-label="Close">' + ICON.x + '</button></div>' +
+    '<div class="m-body"><div class="row"><span class="faint">Becomes a</span>' + seg([['task', 'Task'], ['todo', 'To-Do']], x.k, 'xiKind', {label:'Becomes a', fast:true}) + '</div>' +
+    '<div><label for="xs-title">' + (isT ? 'Title' : 'Reminder') + '</label><input id="xs-title" type="text" maxlength="300" data-xs="title" value="' + h(x.title) + '"></div>' +
+    (isT ? '<div class="row"><span class="faint">Area</span>' + seg([['work', 'Company'], ['personal', 'Personal']], x.area, 'xiArea', {label:'Area', fast:true}) + '</div>' +
+      '<div><label for="xs-cat">Category</label><select id="xs-cat" data-xs="category"><option value=""' + (x.category ? '' : ' selected') + '>General</option>' + projs.map(p => '<option value="' + h(p.name) + '"' + (p.name.toLowerCase() === (x.category || '').toLowerCase() ? ' selected' : '') + '>' + h(p.name) + '</option>').join('') + (known ? '' : '<option value="' + h(x.category) + '" selected>New: ' + h(x.category) + '</option>') + '</select></div>' +
+      '<div class="two"><div><label for="xs-due">Deadline</label><input id="xs-due" type="date" data-xs="due" value="' + h(x.due) + '"></div><div><label>Deadline set by</label>' + seg([['own', 'Me'], ['others', 'Others']], x.dl, 'xiDl', {label:'Deadline set by', fast:true}) + '</div></div>' +
+      '<div class="row"><span class="faint">Priority</span>' + seg(PRIO.map((l, i) => [i, l]), x.prio, 'xiPrio', {label:'Priority', fast:true}) + '</div>'
+      : '<div><label for="xs-day">Day (empty = someday)</label><input id="xs-day" type="date" data-xs="day" value="' + h(x.day) + '"></div>') + '</div>' +
+    '<div class="f-foot"><button class="btn btn-quiet" data-act="xsClose">Cancel</button><button class="btn btn-primary" data-act="xiSave">Save</button></div></div>';
+}
+/* write back one note's items and recompute its status */
+function saveItems(n, items){
+  const st = items.some(i => i.state === 'pending') ? 'proposed' : 'filed';
+  write('notes/' + n.id, 'update', {items:items, status:st});
+}
+function noteApprove(nid, iid){
+  const n = S.notes.find(y => y.id === nid), i = n && n.items.find(y => y.id === iid); if(!i) return;
+  const done = Object.assign({}, i, {state:'approved'});
+  if(i.kind === 'todo'){
+    write('todos/' + newId(), 'set', {text:i.title.slice(0, 300), day:i.day || '', done:false, doneAt:'', createdAt:nowIso()});
+  } else {
+    if(!i.due){ toast('Choose a deadline first.'); noteEdit(nid, iid); return; }
+    let p = i.category ? S.projects.find(y => y.area === i.area && !y.archived && y.name.toLowerCase() === i.category.toLowerCase()) : null;
+    if(i.category && !p){ const pid = newId(); write('projects/' + pid, 'set', {name:i.category.slice(0, 80), area:i.area, color:'c1', archived:false, createdAt:nowIso()}); p = {id:pid}; }
+    const tid = createTask({title:i.title, area:i.area, projectId:p ? p.id : '', due:i.due, priority:i.priority || 0, notes:i.notes || '', deadlineKind:i.deadline_type === 'others' ? 'others' : 'own', originalDue:i.deadline_type === 'others' ? i.due : ''});
+    done.taskId = tid;
+  }
+  saveItems(n, n.items.map(y => y.id === iid ? done : y)); toast(i.kind === 'todo' ? 'To-Do added' : 'Task added');
+}
+function noteEdit(nid, iid){
+  const n = S.notes.find(y => y.id === nid), i = n && n.items.find(y => y.id === iid); if(!i) return;
+  S.xs = {kind:'item', n:nid, i:iid, k:i.kind, title:i.title, area:i.area || 'work', category:i.category || '', due:i.due || '', dl:i.deadline_type === 'others' ? 'others' : 'own', prio:i.priority || 0, day:i.day || ''};
+  openX();
+}
 /* ---------- shell ---------- */
-const NAV = [['dash', ICON.dash, 'Dashboard'], ['todo', ICON.todo, 'To-Do'], ['calendar', ICON.cal, 'Calendar'], ['work', ICON.work, 'Company'], ['personal', ICON.personal, 'Personal'], ['new', ICON.plus, 'New Task'], ['settings', ICON.gear, 'Settings']];
+const NAV = [['dash', ICON.dash, 'Dashboard'], ['todo', ICON.todo, 'To-Do'], ['calendar', ICON.cal, 'Calendar'], ['notes', ICON.note, 'Notes'], ['work', ICON.work, 'Company'], ['personal', ICON.personal, 'Personal'], ['new', ICON.plus, 'New Task'], ['settings', ICON.gear, 'Settings']];
 const TAB_ORDER = ['dash', 'todo', 'new', 'work', 'personal'];
 function shell(){
   const nav = k => NAV.find(n => n[0] === k);
   return '<div class="app" id="shell"><aside class="rail"><div class="brand">' + ICON.gem + 'Progress<br>Dashboard</div>' +
-    NAV.map(n => '<button class="nav" data-act="go" data-v="' + n[0] + '" data-nav="' + n[0] + '">' + n[1] + '<span>' + n[2] + '</span>' + (n[0] === 'work' || n[0] === 'personal' || n[0] === 'todo' ? '<span class="cnt" data-cnt="' + n[0] + '"></span>' : '') + '</button>').join('') +
+    NAV.map(n => '<button class="nav" data-act="go" data-v="' + n[0] + '" data-nav="' + n[0] + '">' + n[1] + '<span>' + n[2] + '</span>' + (n[0] === 'work' || n[0] === 'personal' || n[0] === 'todo' || n[0] === 'notes' ? '<span class="cnt" data-cnt="' + n[0] + '"></span>' : '') + '</button>').join('') +
     '<div class="sp"></div><button class="look-btn" data-act="togglePop" aria-haspopup="dialog"><i></i>Appearance</button><div class="who">' + h(S.user && S.user.email || '') + '</div></aside>' +
-    '<main><header class="mtop"><div class="brand" style="padding:0">' + ICON.gem + 'Progress Dashboard</div><div class="row" style="gap:2px"><button class="icon-btn" data-act="go" data-v="calendar" aria-label="Calendar">' + ICON.cal + '</button><button class="icon-btn" data-act="togglePop" aria-label="Appearance"><i class="swd"></i></button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">' + ICON.gear + '</button></div></header><div id="view"></div></main></div>' +
+    '<main><header class="mtop"><div class="brand" style="padding:0">' + ICON.gem + 'Progress Dashboard</div><div class="row" style="gap:2px"><button class="icon-btn" data-act="go" data-v="notes" aria-label="Notes">' + ICON.note + '</button><button class="icon-btn" data-act="go" data-v="calendar" aria-label="Calendar">' + ICON.cal + '</button><button class="icon-btn" data-act="togglePop" aria-label="Appearance"><i class="swd"></i></button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">' + ICON.gear + '</button></div></header><div id="view"></div></main></div>' +
     '<nav class="tabbar" aria-label="Main">' + TAB_ORDER.map(k => { const n = nav(k); return '<button class="' + (k === 'new' ? 'new' : '') + '" data-act="go" data-v="' + k + '" data-nav="' + k + '" aria-label="' + n[2] + '">' + (k === 'new' ? '<span>' + n[1] + '</span>' : n[1] + n[2]) + '</button>'; }).join('') + '</nav>';
 }
 function navPaint(){
   [].forEach.call(document.querySelectorAll('[data-nav]'), b => { if(b.dataset.nav === S.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  const cnt = {work:S.tasks.filter(t => t.area === 'work' && isOpen(t)).length, personal:S.tasks.filter(t => t.area === 'personal' && isOpen(t)).length, todo:S.todos.filter(x => !x.done && x.day && x.day <= today()).length};
-  Object.keys(cnt).forEach(k => [].forEach.call(document.querySelectorAll('[data-cnt="' + k + '"]'), e => { e.textContent = ready() && (k !== 'todo' || S.todosOk) && cnt[k] ? cnt[k] : ''; }));
+  const cnt = {work:S.tasks.filter(t => t.area === 'work' && isOpen(t)).length, personal:S.tasks.filter(t => t.area === 'personal' && isOpen(t)).length, todo:S.todos.filter(x => !x.done && x.day && x.day <= today()).length, notes:pendingItems().length};
+  Object.keys(cnt).forEach(k => [].forEach.call(document.querySelectorAll('[data-cnt="' + k + '"]'), e => { e.textContent = ready() && (k !== 'todo' || S.todosOk) && (k !== 'notes' || S.notesOk) && cnt[k] ? cnt[k] : ''; }));
 }
 function popHtml(){
   return '<div class="pop" role="dialog" aria-label="Appearance"><div><div class="lab">Mode</div>' + themeSeg() + '</div><div><div class="lab">Accent colour</div><div class="acc">' +
@@ -1295,7 +1421,7 @@ function renderModal(){
 }
 
 /* ---------- render ---------- */
-const VIEWS = {dash:vDash, calendar:vCal, todo:vTodo, work:() => vArea('work'), personal:() => vArea('personal'), new:vNew, settings:vSettings};
+const VIEWS = {dash:vDash, calendar:vCal, notes:vNotes, todo:vTodo, work:() => vArea('work'), personal:() => vArea('personal'), new:vNew, settings:vSettings};
 let raf = 0;
 function scheduleRender(){ if(!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 function render(){
@@ -1316,7 +1442,7 @@ function render(){
   renderModal();
   document.title = (VIEWS_META[S.view] || 'Progress Dashboard') + ' · Progress Dashboard';
 }
-const ROUTES = ['dash', 'calendar', 'todo', 'work', 'personal', 'new', 'settings'];
+const ROUTES = ['dash', 'calendar', 'notes', 'todo', 'work', 'personal', 'new', 'settings'];
 function go(v, noPush){
   if(ROUTES.indexOf(v) < 0) v = 'dash';
   if(S.view !== v) S.enter = true;
@@ -1399,6 +1525,34 @@ const ACT = {
   pbNew(b){ openBlock('', b.dataset.task || ''); },
   pbEdit(b){ openBlock(b.dataset.id); },
   xsClose(){ closeX(); },
+  nTab(b){ S.nv.tab = b.dataset.v; render(); },
+  nPlain(){ S.nn.plain = !S.nn.plain; render(); },
+  nSave(){
+    const t = S.nn.text.trim(); if(!t){ const el = document.getElementById('n-new'); if(el) el.focus(); return; }
+    if(!S.user){ toast('Sign in to save changes.'); return; }
+    write('notes/' + newId(), 'set', {body:t.slice(0, 20000), status:S.nn.plain ? 'note' : 'inbox', items:[], createdAt:nowIso()});
+    S.nn.text = ''; render(); toast(S.nn.plain ? 'Note saved' : 'Saved. It will be sorted when you ask your assistant.');
+  },
+  nOpen(b){ S.xs = {kind:'note', id:b.dataset.n}; openX(); },
+  nApprove(b){ noteApprove(b.dataset.n, b.dataset.i); if(S.xs && S.xs.kind === 'note') xsPaint(); },
+  nEdit(b){ noteEdit(b.dataset.n, b.dataset.i); },
+  nSkip(b){ const n = S.notes.find(y => y.id === b.dataset.n); if(!n) return; saveItems(n, n.items.map(y => y.id === b.dataset.i ? Object.assign({}, y, {state:'skipped'}) : y)); if(S.xs && S.xs.kind === 'note') xsPaint(); },
+  nDel(){ const id = S.xs && S.xs.id; closeX(); if(id) write('notes/' + id, 'delete'); },
+  nSortAgain(){ const id = S.xs && S.xs.id; if(id){ write('notes/' + id, 'update', {status:'inbox'}); xsPaint(); toast('Marked for sorting'); } },
+  nPlainNote(){ const id = S.xs && S.xs.id; if(id){ write('notes/' + id, 'update', {status:'note', items:[]}); xsPaint(); } },
+  nGoTask(b){ closeX(); openModal(b.dataset.id); },
+  xiKind(b){ S.xs.k = b.dataset.v; xsPaint(); },
+  xiArea(b){ S.xs.area = b.dataset.v; S.xs.category = ''; xsPaint(); },
+  xiDl(b){ S.xs.dl = b.dataset.v; },
+  xiPrio(b){ S.xs.prio = +b.dataset.v; },
+  xiSave(){
+    const x = S.xs, q = id => (document.getElementById(id) || {}).value;
+    const title = (q('xs-title') || '').trim(); if(!title){ toast('Write the title.'); return; }
+    const n = S.notes.find(y => y.id === x.n); if(!n) return;
+    const upd = x.k === 'task' ? {kind:'task', title:title, area:x.area, category:q('xs-cat') !== undefined ? q('xs-cat') : x.category, due:q('xs-due') || '', deadline_type:x.dl, priority:x.prio}
+      : {kind:'todo', title:title, day:q('xs-day') || ''};
+    closeX(); saveItems(n, n.items.map(y => y.id === x.i ? Object.assign({}, y, upd) : y));
+  },
   xsMin(b){ S.xs.minutes = +b.dataset.v; xsPaint(); },
   cfmYes(){ const x = S.xs; closeX(); if(x && x.kind === 'confirm'){ patchTask(x.id, {due:x.day}); toast('Moved to ' + fmt(x.day, 'short')); } },
   xsDel(){ const x = S.xs; closeX(); if(x && x.id) write('planner_blocks/' + x.id, 'delete'); },
@@ -1536,6 +1690,7 @@ document.addEventListener('change', e => {
     else if(k === 'due'){ if(!v){ toast('Every task needs a deadline.'); renderModal(); } else patchTask(S.modal, {due:v}); }
     else patchTask(S.modal, {[k]:v.slice(0, 5000)});
   }
+  if(el.dataset.xs === 'nbody' && S.xs){ write('notes/' + S.xs.id, 'update', {body:el.value.slice(0, 20000)}); return; }
   if(el.dataset.xs && S.xs){ const k = el.dataset.xs; S.xs[k === 'start' ? 'start' : k] = el.value; if(k === 'task') S.xs.sub = ''; xsPaint(); }
   if(el.dataset.rstatus && STATUS[el.value]) patchTask(el.dataset.rstatus, {status:el.value});
   if(el.dataset.pchg === 'name'){ const v = el.value.trim(); if(v) write('projects/' + el.dataset.id, 'update', {name:v.slice(0, 80)}); }

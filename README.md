@@ -37,6 +37,22 @@ Never put a Supabase `secret` / `service_role` key, a database password, or any 
 3. Supabase > Authentication: turn off new sign-ups, so only your account exists.
 4. GitHub > Settings > Pages: deploy from the `main` branch, root folder.
 
+### Updating an existing database
+
+Run the files in `supabase/updates/` once each, in date order (the number after the date is the order within a day), in the Supabase SQL Editor. They are safe to run again.
+
+- `2026-12-09_01_awaiting_approval.sql`: the Awaiting approval status.
+- `2026-12-09_02_calendar_planner.sql`: deadline type (own / others) with original date and move history, Google Calendar appointments, Daily Planner.
+- `2026-12-09_03_smart_notes.sql`: Smart Notes.
+
+Then redeploy the gateway (command below). Until a file has been run, the page it belongs to shows a short setup message and everything else keeps working.
+
+## Calendar, Daily Planner and Notes
+
+- **Calendar** (month, week, day): tasks sit on their deadline; drag one to another day to move it (press and hold on a phone). A deadline set by others asks before moving and always remembers its original date (one tap to go back). Google Calendar appointments appear read-only, copied in by an assistant with `sync_calendar_events`.
+- **Daily Planner** (the Day view): time blocks for today pointing at a task or one subtask. An anchor, not a lock. Past days stay as history.
+- **Notes**: jot by typing or phone-keyboard dictation. An assistant sorts waiting notes into proposals (`list_notes`, `propose_note_items`); nothing becomes a task until you press Approve, or Edit, or Skip in the Review tab.
+
 ## AI gateway (MCP)
 
 `supabase/functions/mcp/` is a small MCP server (a Supabase Edge Function) that lets AI assistants such as Claude, Codex, Hermes and ChatGPT read and manage tasks through a fixed set of tools: overview, list/get tasks, add/update/complete tasks, subtasks, progress log, categories, the daily readiness check-in (`save_checkin`, so an assistant can interview the owner in the morning and record it), and prioritising (`suggest_priorities` explains a score for every task; `set_task_priorities` and `set_todays_priority` apply a ranking once the owner agrees). `delete_task` keeps a copy in a trash table (`deleted_tasks`) and `restore_task` brings it back. The To-Do list has `list_todos`, `add_todo` and `update_todo`. A task created by an assistant must have a category and a deadline, and a deadline cannot be cleared.
