@@ -44,6 +44,7 @@ Run the files in `supabase/updates/` once each, in date order (the number after 
 - `2026-12-09_01_awaiting_approval.sql`: the Awaiting approval status.
 - `2026-12-09_02_calendar_planner.sql`: deadline type (own / others) with original date and move history, Google Calendar appointments, Daily Planner.
 - `2026-12-09_03_smart_notes.sql`: Smart Notes.
+- `2026-12-10_01_event_description.sql`: appointment details from Google Calendar.
 
 Then redeploy the gateway (command below). Until a file has been run, the page it belongs to shows a short setup message and everything else keeps working.
 

@@ -613,7 +613,7 @@ const TOOLS: Tool[] = [
         id: S('The Google Calendar event id (stable, used to avoid duplicates)'), title: S('Event title'),
         date: S('First day, YYYY-MM-DD'), end_date: S('Last day, YYYY-MM-DD, only for all-day events that span several days'),
         start_time: S('HH:MM, 24-hour. Leave out for all-day events'), end_time: S('HH:MM, 24-hour'),
-        all_day: {type: 'boolean'}, location: S('Optional'), calendar: S('Calendar name, optional')
+        all_day: {type: 'boolean'}, location: S('Optional'), description: S('Event notes, including any meeting link. Optional'), calendar: S('Calendar name, optional')
       }, ['id', 'title', 'date'])}
     }, ['from', 'to', 'events']),
     async run(a, ctx) {
@@ -627,7 +627,7 @@ const TOOLS: Tool[] = [
         const endDay = e.end_date ? parseDate(e.end_date, ctx, 'end_date') : null;
         if(endDay && endDay < day) throw new ToolError(`Event "${e.title}" ends before it starts.`);
         const allDay = !!e.all_day || !e.start_time;
-        rows.set(id, {external_id: id, title: String(e.title || '').slice(0, 300), day, end_day: endDay, start_time: allDay ? null : timeOf(e.start_time, 'start_time'), end_time: allDay || !e.end_time ? null : timeOf(e.end_time, 'end_time'), all_day: allDay, location: String(e.location || '').slice(0, 300), calendar: String(e.calendar || '').slice(0, 100)});
+        rows.set(id, {external_id: id, title: String(e.title || '').slice(0, 300), day, end_day: endDay, start_time: allDay ? null : timeOf(e.start_time, 'start_time'), end_time: allDay || !e.end_time ? null : timeOf(e.end_time, 'end_time'), all_day: allDay, location: String(e.location || '').slice(0, 300), description: String(e.description || '').slice(0, 4000), calendar: String(e.calendar || '').slice(0, 100)});
       }
       const existing = (await fetchEvents(ctx)).filter(x => x.source === 'google');
       const byExt = new Map(existing.map(x => [x.external_id, x]));
@@ -831,7 +831,7 @@ const minsOf = (t: any) => { const [h, m] = String(t).split(':').map(Number); re
 const hm = (t: any) => (t ? String(t).slice(0, 5) : null);
 const movedOf = (t: any) => (t.deadline_kind === 'others' && t.original_due && t.due && t.original_due !== t.due ? {original: t.original_due, now: t.due} : undefined);
 const byEvent = (a: any, b: any) => String(a.day).localeCompare(String(b.day)) || String(a.start_time || '').localeCompare(String(b.start_time || ''));
-const evShape = (e: any) => ({id: e.id, title: e.title, date: e.day, end_date: e.end_day || undefined, all_day: !!e.all_day, start_time: hm(e.start_time), end_time: hm(e.end_time), location: e.location || undefined, calendar: e.calendar || undefined});
+const evShape = (e: any) => ({id: e.id, title: e.title, date: e.day, end_date: e.end_day || undefined, all_day: !!e.all_day, start_time: hm(e.start_time), end_time: hm(e.end_time), location: e.location || undefined, description: e.description || undefined, calendar: e.calendar || undefined});
 const blockShape = (b: any, tasks: any[]) => { const t = tasks.find(x => x.id === b.task_id); return {id: b.id, date: b.day, task_id: b.task_id, task: t ? t.title : '(deleted task)', subtask_index: b.subtask_index === null ? undefined : b.subtask_index, label: b.label, start_time: hm(b.start_time), minutes: b.minutes, task_status: t ? t.status : undefined}; };
 const needsSetup = (e: any) => { if(/relation|does not exist|schema cache/i.test(String(e && e.message))) throw new ToolError('This part of the dashboard is not set up in the database yet. Ask the owner to run supabase/updates/2026-12-09_02_calendar_planner.sql in the Supabase SQL Editor.'); throw e; };
 const fetchEvents = async (ctx: Ctx) => { try{ return await fetchTable(ctx, 'external_events'); }catch(e){ return needsSetup(e); } };
