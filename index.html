@@ -467,17 +467,21 @@ button.nchk{cursor:pointer}.nli.on .nchk,.nchk[aria-pressed=true]{background:lin
   .mtop .icon-btn{width:36px;height:40px}
 }
 .whint{margin:0 0 8px}
-.wkx{position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin-bottom:12px;padding-bottom:4px}
-.wgrid,.wtg{grid-template-columns:44px repeat(7,minmax(0,1fr));gap:8px}
-.wgut,.wax{position:sticky;left:0;z-index:4;background:var(--bg,var(--surface))}
+.calwk{margin-bottom:12px}
+.wnames{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;display:grid;grid-template-columns:44px repeat(var(--wn,7),minmax(0,1fr));gap:8px;padding:6px 0;background:var(--bg)}
+.wnm{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:7px 4px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:800;white-space:nowrap}
+.wnm.today{color:var(--acc);border-color:var(--gB)}.wnm.sel{box-shadow:0 0 0 2px var(--gM) inset}
+.wnm b{display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:linear-gradient(135deg,var(--gA),var(--gM));color:#fff;font-size:11px}
+.wmore{padding:5px;border:1px dashed var(--line2);border-radius:9px;background:transparent;color:var(--ink2);font-size:12px;font-weight:800}.wless{display:block;width:100%;margin-top:6px}
+.wgrid,.wtg{grid-template-columns:44px repeat(var(--wn,7),minmax(0,1fr));gap:8px}
 .wgut{align-self:stretch;padding-top:10px;text-align:right;font-size:11px;font-weight:800;color:var(--ink2);line-height:1.2}
-.wtg{position:relative;display:grid;margin-top:18px;padding-bottom:8px}
+.wtg{position:relative;display:grid;margin-top:14px;padding-bottom:8px}
 .wtg .ptl{margin:0;border:0;border-left:1px solid var(--line);min-width:0;background:var(--surface);cursor:pointer}.wtg .pbk .bm,.wtg .pev .bm{white-space:normal;line-height:1.2}.wtg .ptl.today{background:color-mix(in srgb,var(--gM) 6%,transparent)}
-.wax{height:100%}.wax b{position:absolute;right:0;margin-top:-8px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.wax{position:relative;height:100%}.wgut{display:block}.wax b{position:absolute;right:0;margin-top:-8px;font-size:11.5px;font-weight:700;color:var(--ink2)}
 .wtg .pbk{padding-left:7px;padding-right:5px}.wtg .pev{padding-left:6px;padding-right:4px}.wtg .bt{font-size:12.5px}.wtg .bm{font-size:11px}
 .wtg .pbk.sm .bm,.wtg .pev.sm .bm{display:none}.wday .wd{font-size:12.5px;white-space:nowrap}
-.wtg .pbk{touch-action:pan-x pan-y}.wtg .ptl.drop{outline:2px solid var(--gM);outline-offset:-2px}
-@media (max-width:900px){.wkin{min-width:830px}.wday{min-height:80px;padding:6px}}
+.wtg .pbk{touch-action:pan-y}.wtg .ptl.drop{outline:2px solid var(--gM);outline-offset:-2px}
+@media (max-width:900px){.wday{min-height:56px;padding:5px;gap:4px}.wday .ccard,.wday .cevt{padding:4px 6px;font-size:12px;line-height:1.3;gap:4px}.wday .ccard .t,.wday .cevt .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.wnames,.wgrid,.wtg{grid-template-columns:38px repeat(var(--wn,3),minmax(0,1fr));gap:5px}.whint{display:none}}
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -1188,13 +1192,19 @@ function ccard(t, o){
 }
 const cevt = e => '<div class="cevt" title="From Google Calendar">' + calIcon + '<span class="tm">' + evTime(e) + '</span><span class="t">' + h(e.title) + '</span></div>';
 
+const narrow = window.matchMedia('(max-width:900px)');
+if(narrow.addEventListener) narrow.addEventListener('change', () => { if(S.view === 'calendar') render(); });
+function weekDays(){
+  const a = narrow.matches ? S.cal.date : weekStart(S.cal.date);
+  return Array.from({length:narrow.matches ? 3 : 7}, (x, i) => addDays(a, i));
+}
 function vCal(){
   const c = S.cal;
   if(!ready()) return '<div class="page-h"><div><h1>Calendar</h1></div></div>' + skeleton();
   let label, body;
   if(c.view === 'month'){ label = parse(c.date).toLocaleDateString('en-GB', {month:'long', year:'numeric'}); body = calMonth(); }
   else if(c.view === 'day'){ label = fmt(c.date, 'short'); body = calDay(); }
-  else { const a = weekStart(c.date); label = fmt(a, 'dm') + ' – ' + fmt(addDays(a, 6), 'dm'); body = calWeek(); }
+  else { const ds = weekDays(); label = fmt(ds[0], 'dm') + ' – ' + fmt(ds[ds.length - 1], 'dm'); body = calWeek(); }
   return '<div class="page-h nowrap"><div><h1>Calendar</h1></div></div>' +
     '<div class="cal-bar"><div class="cal-nav"><button class="icon-btn" data-act="calPrev" aria-label="Previous">' + ICON.chevL + '</button><span class="lbl">' + h(label) + '</span><button class="icon-btn" data-act="calNext" aria-label="Next">' + ICON.chevR + '</button><button class="btn btn-sm" data-act="calToday">Today</button></div>' +
     seg([['month', 'Month'], ['week', 'Week'], ['day', 'Day']], c.view, 'calView', {label:'Calendar view', fast:true}) + '</div>' + body;
@@ -1220,18 +1230,20 @@ function calSummary(sel){
 }
 
 function calWeek(){
-  const a = weekStart(S.cal.date), t = today(), od = overdueTasks();
-  const sel = S.cal.sel >= a && S.cal.sel <= addDays(a, 6) ? S.cal.sel : (t >= a && t <= addDays(a, 6) ? t : a);
-  const grid = !!S.calOk;
-  let days = '';
-  for(let i = 0; i < 7; i++){
-    const d = addDays(a, i), ts = dueOn(d), n = ts.filter(isOpen).length;
+  const ds = weekDays(), t = today(), od = overdueTasks(), grid = !!S.calOk, phone = narrow.matches;
+  const sel = ds.indexOf(S.cal.sel) >= 0 ? S.cal.sel : (ds.indexOf(t) >= 0 ? t : ds[0]);
+  let days = '', more = 0;
+  ds.forEach(d => {
+    const ts = dueOn(d), n = ts.filter(isOpen).length;
     const ev = eventsOn(d).filter(e => !grid || e.allDay || !e.startTime);
-    const loose = ts.filter(x => !grid || !S.planner_blocks.some(p => p.day === d && p.taskId === x.id));
-    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + loose.map(x => ccard(x)).join('') + '</div>';
-  }
+    const loose = ts.filter(x => !grid || !S.planner_blocks.some(p => p.day === d && p.taskId === x.id)).sort((x, y) => isOpen(y) - isOpen(x));
+    const shown = phone && !S.cal.all ? loose.slice(0, 2) : loose, hidden = loose.length - shown.length;
+    more = Math.max(more, loose.length - 2);
+    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '">' + ev.map(cevt).join('') + shown.map(x => ccard(x)).join('') + (hidden ? '<button class="wmore" data-act="calAll">+' + hidden + ' more</button>' : '') + '</div>';
+  });
+  const names = ds.map(d => { const n = dueOn(d).filter(isOpen).length; return '<button class="wnm' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('');
   const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
-  return lane + '<p class="faint whint">Top row: due that day, no time yet. Drag a task onto the hours to plan it, or onto another day’s top box to move its deadline.</p><div class="wkx" id="wkx" data-week="' + a + '" data-focus="' + Math.round((parse(sel) - parse(a)) / 864e5) + '"><div class="wkin"><div class="wgrid"><span class="wgut">No<br>time</span>' + days + '</div>' + (grid ? weekTimes(a) : '') + '</div></div>' + calSummary(sel);
+  return lane + '<p class="faint whint">Top row: due that day, no time yet. Drag a task onto the hours to plan it, or onto another day’s top box to move its deadline.</p><div class="calwk" style="--wn:' + ds.length + '"><div class="wnames"><span></span>' + names + '</div><div class="wgrid"><span class="wgut">No<br>time</span>' + days + '</div>' + (phone && S.cal.all && more > 0 ? '<button class="wmore wless" data-act="calAll">Show less</button>' : '') + (grid ? weekTimes(ds) : '') + '</div>' + calSummary(sel);
 }
 
 /* planner blocks and appointments of one day, placed by time. Items that overlap share the width; everything else gets all of it. */
@@ -1264,8 +1276,8 @@ function hourRange(days){
   return [lo, Math.min(hi, 24 * 60)];
 }
 /* wide screens only: the week's hours down the left, one column per day */
-function weekTimes(a){
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(a, i)), [lo, hi] = hourRange(days), t = today(), nowM = new Date().getHours() * 60 + new Date().getMinutes();
+function weekTimes(days){
+  const [lo, hi] = hourRange(days), t = today(), nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const marks = []; for(let m = lo; m <= hi; m += 60) marks.push('<b style="top:' + (m - lo) + 'px">' + pad(m / 60 % 24) + ':00</b>');
   const lines = []; for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) + 'px"></div>');
   return '<div class="wtg" style="height:' + (hi - lo) + 'px"><div class="wax" aria-hidden="true">' + marks.join('') + '</div>' + days.map(d => '<div class="ptl' + (d === t ? ' today' : '') + '" data-lo="' + lo + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '" style="height:' + (hi - lo) + 'px">' + lines.join('') + timeline(d, lo, hi) + (d === t && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) + 'px"></div>' : '') + '</div>').join('') + '</div>';
@@ -1345,7 +1357,7 @@ function moveDeadline(id, day){
 function calStep(n){
   const c = S.cal;
   if(c.view === 'month'){ const d = parse(c.date); d.setDate(1); d.setMonth(d.getMonth() + n); c.date = ymd(d); c.sel = c.date.slice(0, 7) === today().slice(0, 7) ? today() : c.date; }
-  else c.date = addDays(c.date, c.view === 'week' ? 7 * n : n);
+  else c.date = addDays(c.date, c.view === 'week' ? (narrow.matches ? 3 : 7) * n : n);
   render();
 }
 
@@ -1371,7 +1383,7 @@ function beginDrag(){
   try{ if(navigator.vibrate) navigator.vibrate(10); }catch(e){}
   moveGhost(d.lx, d.ly);
   d.edge = setInterval(() => { if(!drag) return; if(drag.ly < 90) window.scrollBy(0, -14); else if(drag.ly > innerHeight - 130) window.scrollBy(0, 14);
-    const w = document.getElementById('wkx'); if(w){ const b = w.getBoundingClientRect(); if(drag.lx > b.right - 32) w.scrollLeft += 8; else if(drag.lx < b.left + 70) w.scrollLeft -= 8; } }, 16);
+  }, 16);
 }
 function endDrag(cancel){
   if(!drag) return;
@@ -1650,10 +1662,7 @@ function render(){
   const y = window.scrollY;
   navPaint();
   document.documentElement.style.setProperty('--clock', ((Date.now() / 1000) % (S.motion === 'full' ? 4 : 9)).toFixed(2) + 's');
-  const wk0 = document.getElementById('wkx'), wkPos = wk0 && [wk0.dataset.week, wk0.scrollLeft];
   viewEl.innerHTML = VIEWS[S.view]();
-  const wk = document.getElementById('wkx');
-  if(wk){ const cell = wk.querySelectorAll('.wday')[+wk.dataset.focus]; wk.scrollLeft = wkPos && wkPos[0] === wk.dataset.week ? wkPos[1] : cell ? cell.offsetLeft - 48 : 0; }
   if(S.enter){ viewEl.setAttribute('data-enter', ''); S.enter = false; } else viewEl.removeAttribute('data-enter');
   if(S.view === 'dash') ckPaint();
   window.scrollTo(0, y);
@@ -1738,6 +1747,7 @@ const ACT = {
   calView(b){ const c = S.cal; c.view = b.dataset.v; if(c.view === 'month') c.sel = c.date; render(); },
   calPrev(){ calStep(-1); }, calNext(){ calStep(1); },
   calToday(){ S.cal.date = today(); S.cal.sel = today(); render(); },
+  calAll(){ S.cal.all = !S.cal.all; render(); },
   calSel(b){ if(Date.now() < noClickUntil) return; S.cal.sel = b.dataset.d; render(); },
   calDay(b){ if(Date.now() < noClickUntil) return; S.cal.view = 'day'; S.cal.date = b.dataset.d; if(S.view !== 'calendar') go('calendar'); else { render(); window.scrollTo(0, 0); } },
   openWeek(){ S.cal.view = 'week'; S.cal.date = today(); S.cal.sel = today(); go('calendar'); },
