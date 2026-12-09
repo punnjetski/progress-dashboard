@@ -468,6 +468,13 @@ button.nchk{cursor:pointer}.nli.on .nchk,.nchk[aria-pressed=true]{background:lin
   .mtop .row{flex:none;flex-wrap:nowrap;gap:0}
   .mtop .icon-btn{width:36px;height:40px}
 }
+.wgrid{margin-left:52px}.wday{min-height:130px;max-height:300px}
+.wtg{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:18px 0 12px 52px}
+.wtg .ptl{margin:0;border:0;border-left:1px solid var(--line);min-width:0;background:var(--surface);cursor:pointer}.wtg .pbk .bm,.wtg .pev .bm{white-space:normal;line-height:1.2}.wtg .ptl.today{background:color-mix(in srgb,var(--gM) 6%,transparent)}
+.wax{position:absolute;left:-52px;top:0;bottom:0;width:44px}.wax b{position:absolute;right:0;margin-top:-8px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.wtg .pbk{padding-left:7px;padding-right:5px}.wtg .pev{padding-left:6px;padding-right:4px}.wtg .bt{font-size:12.5px}.wtg .bm{font-size:11px}
+.wtg .pbk.sm .bm,.wtg .pev.sm .bm{display:none}
+@media (max-width:900px){.wgrid{margin-left:0}.wtg{display:none}.wday{min-height:0;max-height:none}}
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -1218,7 +1225,44 @@ function calWeek(){
     days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x, {day:d})).join('') + '</div>';
   }
   const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
-  return lane + '<div class="wgrid">' + days + '</div>' + calSummary(sel);
+  return lane + '<div class="wgrid">' + days + '</div>' + (S.calOk ? weekTimes(a) : '') + calSummary(sel);
+}
+
+/* planner blocks and appointments of one day, placed by time. Items that overlap share the width; everything else gets all of it. */
+function timeline(d, lo, hi){
+  const past = d < today(), canEdit = !past, ppm = 1;
+  const items = eventsOn(d).filter(e => !e.allDay && e.startTime).map(e => ({s:MIN(e.startTime), len:Math.max(30, Math.min(evEnd(e), hi) - MIN(e.startTime)), e:e}))
+    .concat(S.planner_blocks.filter(b => b.day === d).map(x => ({s:MIN(x.startTime), len:Math.max(30, x.minutes), b:x}))).sort((x, y) => x.s - y.s || y.len - x.len);
+  let group = [], ends = [], groupEnd = -1;
+  const closeGroup = () => { group.forEach(it => { it.n = ends.length; }); group = []; ends = []; };
+  items.forEach(it => {
+    if(it.s >= groupEnd) closeGroup();
+    let col = ends.findIndex(end => end <= it.s); if(col < 0) col = ends.length;
+    ends[col] = it.s + it.len; it.col = col; group.push(it); groupEnd = Math.max(groupEnd, it.s + it.len);
+  });
+  closeGroup();
+  return items.map(it => {
+    const hh = it.len * ppm - 2, size = hh < 44 ? ' sm' : hh >= 70 ? ' lg' : '';
+    const pos = 'top:' + (it.s - lo) * ppm + 'px;height:' + hh + 'px;left:calc(3px + (100% - 4px) * ' + it.col + ' / ' + it.n + ');width:calc((100% - 4px) / ' + it.n + ' - 2px)';
+    if(it.e) return '<div class="pev' + size + '" style="' + pos + '" title="' + h(it.e.title) + ' · from Google Calendar"><span class="bt">' + calIcon + ' ' + h(it.e.title) + '</span><span class="bm">' + shortWhen(it.e.startTime, evEnd(it.e) - it.s) + '</span></div>';
+    const x = it.b, done = blockDone(x);
+    return '<button class="pbk' + size + (done ? ' is-done' : '') + '"' + (canEdit ? ' data-bk="' + x.id + '"' : '') + ' style="' + pos + '" title="' + h(x.label) + '" data-act="' + (canEdit ? 'pbEdit' : 'openTask') + '" data-id="' + (canEdit ? x.id : x.taskId) + '"><span class="bt">' + h(x.label) + '</span><span class="bm">' + shortWhen(x.startTime, x.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>';
+  }).join('');
+}
+function hourRange(days){
+  let lo = 7 * 60, hi = 20 * 60;
+  days.forEach(d => {
+    S.planner_blocks.filter(b => b.day === d).forEach(b => { lo = Math.min(lo, Math.floor(MIN(b.startTime) / 60) * 60); hi = Math.max(hi, Math.ceil((MIN(b.startTime) + b.minutes) / 60) * 60); });
+    eventsOn(d).filter(e => !e.allDay && e.startTime).forEach(e => { lo = Math.min(lo, Math.floor(MIN(e.startTime) / 60) * 60); hi = Math.max(hi, Math.ceil(evEnd(e) / 60) * 60); });
+  });
+  return [lo, Math.min(hi, 24 * 60)];
+}
+/* wide screens only: the week's hours down the left, one column per day */
+function weekTimes(a){
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(a, i)), [lo, hi] = hourRange(days), t = today(), nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  const marks = []; for(let m = lo; m <= hi; m += 60) marks.push('<b style="top:' + (m - lo) + 'px">' + pad(m / 60 % 24) + ':00</b>');
+  const lines = []; for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) + 'px"></div>');
+  return '<div class="wtg" style="height:' + (hi - lo) + 'px"><div class="wax" aria-hidden="true">' + marks.join('') + '</div>' + days.map(d => '<div class="ptl' + (d === t ? ' today' : '') + '" data-lo="' + lo + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '" style="height:' + (hi - lo) + 'px">' + lines.join('') + timeline(d, lo, hi) + (d === t && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) + 'px"></div>' : '') + '</div>').join('') + '</div>';
 }
 
 /* Day: the Daily Planner. An anchor for today, not a lock. Other days are read-only (history, or what an assistant planned ahead). */
@@ -1234,23 +1278,7 @@ function calDay(){
   hi = Math.min(hi, 24 * 60);
   const ppm = 1, lines = [];
   for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * ppm + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
-  const items = timed.map(e => ({s:MIN(e.startTime), len:Math.max(30, Math.min(evEnd(e), hi) - MIN(e.startTime)), e:e})).concat(blocks.map(x => ({s:MIN(x.startTime), len:Math.max(30, x.minutes), b:x}))).sort((x, y) => x.s - y.s || y.len - x.len);
-  /* items that overlap in time share the width; everything else gets all of it */
-  let group = [], ends = [], groupEnd = -1;
-  const closeGroup = () => { group.forEach(it => { it.n = ends.length; }); group = []; ends = []; };
-  items.forEach(it => {
-    if(it.s >= groupEnd) closeGroup();
-    let col = ends.findIndex(end => end <= it.s); if(col < 0) col = ends.length;
-    ends[col] = it.s + it.len; it.col = col; group.push(it); groupEnd = Math.max(groupEnd, it.s + it.len);
-  });
-  closeGroup();
-  const itemsH = items.map(it => {
-    const hh = it.len * ppm - 2, size = hh < 44 ? ' sm' : hh >= 70 ? ' lg' : '';
-    const pos = 'top:' + (it.s - lo) * ppm + 'px;height:' + hh + 'px;left:calc(6px + (100% - 8px) * ' + it.col + ' / ' + it.n + ');width:calc((100% - 8px) / ' + it.n + ' - 4px)';
-    if(it.e) return '<div class="pev' + size + '" style="' + pos + '" title="' + h(it.e.title) + ' · from Google Calendar"><span class="bt">' + calIcon + ' ' + h(it.e.title) + '</span><span class="bm">' + shortWhen(it.e.startTime, evEnd(it.e) - it.s) + '</span></div>';
-    const x = it.b, done = blockDone(x);
-    return '<button class="pbk' + size + (done ? ' is-done' : '') + '"' + (canEdit ? ' data-bk="' + x.id + '"' : '') + ' style="' + pos + '" title="' + h(x.label) + '" data-act="' + (canEdit ? 'pbEdit' : 'openTask') + '" data-id="' + (canEdit ? x.id : x.taskId) + '"><span class="bt">' + h(x.label) + '</span><span class="bm">' + shortWhen(x.startTime, x.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>';
-  }).join('');
+  const itemsH = timeline(d, lo, hi);
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const nowH = isToday && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * ppm + 'px"></div>' : '';
   const planned = blocks.reduce((n, b) => n + b.minutes, 0);
@@ -1299,7 +1327,7 @@ function xsPaint(){
 function openBlock(id, taskId){
   const d = S.cal.date, b = id && S.planner_blocks.find(x => x.id === id), mine = S.planner_blocks.filter(x => x.day === d);
   const nowM = Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 15) * 15, last = mine.length ? Math.max.apply(null, mine.map(x => MIN(x.startTime) + x.minutes)) : 0;
-  S.xs = {kind:'block', id:id || '', day:d, task:b ? b.taskId : (taskId || ''), sub:b && b.subtaskIndex != null ? String(b.subtaskIndex) : '', start:b ? b.startTime : HHMM(Math.min(Math.max(540, d === today() ? nowM : 0, last), 23 * 60)), minutes:b ? b.minutes : 60};
+  S.xs = {kind:'block', id:id || '', day:b ? b.day : d, task:b ? b.taskId : (taskId || ''), sub:b && b.subtaskIndex != null ? String(b.subtaskIndex) : '', start:b ? b.startTime : HHMM(Math.min(Math.max(540, d === today() ? nowM : 0, last), 23 * 60)), minutes:b ? b.minutes : 60};
   openX();
 }
 function moveDeadline(id, day){
