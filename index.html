@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://jmeadtbypbxuorsszvip.supabase.co wss://jmeadtbypbxuorsszvip.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://jmeadtbypbxuorsszvip.supabase.co wss://jmeadtbypbxuorsszvip.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <script>if (window.top !== window.self) { document.documentElement.style.display = 'none'; }</script>
 <script>
 /* Appearance is a per-device setting. Apply it before first paint so the page never flashes the wrong colours. */
@@ -1956,6 +1956,17 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && S.u
 })();
 
 /* Installable app: lets phones offer "Install / Add to Home Screen". Needs https (GitHub Pages) or localhost. */
+/* a phone keeps the app in memory for days: when it comes back to the front, pick up a newer version */
+function checkVersion(){
+  if(document.hidden || location.protocol !== 'https:') return;
+  fetch(location.pathname, {method:'HEAD', cache:'no-store'}).then(r => {
+    const live = Date.parse(r.headers.get('last-modified') || ''), mine = Date.parse(document.lastModified);
+    const a = document.activeElement, busy = S.xs || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) || S.view === 'new';
+    if(!r.ok || !(live > mine + 2000) || busy || sessionStorage.getItem('pd-ver') === String(live)) return;
+    sessionStorage.setItem('pd-ver', String(live)); location.reload();
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', checkVersion);
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
