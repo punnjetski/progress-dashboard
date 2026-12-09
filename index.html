@@ -383,7 +383,6 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .note.moved{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface2);font-size:13px}
 @media (max-width:900px){
   .mcell{min-height:62px;padding:4px}.mcell .mchips{display:none}.mdots{display:flex}.mcell .n{font-size:12px}
-  .wgrid{grid-template-columns:1fr}.wday{min-height:0;max-height:none}
   .cal-bar{margin:10px 0}
 }
 @media (pointer:coarse){.ccard{cursor:pointer}}
@@ -421,7 +420,7 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .wtm{flex:none;margin-left:auto;padding:1px 7px;border-radius:7px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--ink);font-size:11px;font-weight:800;white-space:nowrap}
 .wtm.none{background:transparent;border:1px dashed var(--line2);color:var(--ink2);font-weight:700}
 .mhd{display:flex;justify-content:space-between;align-items:center}
-.wgrid{align-items:stretch}.wday{min-height:230px;max-height:460px;overflow-y:auto}
+.wgrid{align-items:stretch}.wday{min-height:96px}
 .wday{cursor:pointer}.wday.sel{box-shadow:0 0 0 2px var(--gM) inset}
 .pbk{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pbk[data-bk]{cursor:grab}.pbk.lifting{cursor:grabbing;box-shadow:0 14px 30px -10px rgba(0,0,0,.6);z-index:3}
 .ntool{display:flex;gap:6px;margin:0 0 8px}
@@ -447,7 +446,6 @@ button.nchk{cursor:pointer}.nli.on .nchk,.nchk[aria-pressed=true]{background:lin
 .ned .l-todo.on{opacity:.6;text-decoration:line-through}
 .nli .nchk{min-width:0;min-height:0;width:20px;height:20px;padding:0;margin-top:3px;box-sizing:border-box}
 .nli.chk>span:last-child{flex:1;min-width:0}
-@media (max-width:900px){.wday{min-height:0;max-height:none}}
 .mtop .icon-btn[aria-current=page]{color:var(--acc);background:var(--surface2)}
 .ntool button[aria-pressed=true]{background:linear-gradient(135deg,var(--gA),var(--gM));border-color:transparent;color:#fff}
 .mhd .n,.mhd .faint{line-height:1}
@@ -468,13 +466,18 @@ button.nchk{cursor:pointer}.nli.on .nchk,.nchk[aria-pressed=true]{background:lin
   .mtop .row{flex:none;flex-wrap:nowrap;gap:0}
   .mtop .icon-btn{width:36px;height:40px}
 }
-.wgrid{margin-left:52px}.wday{min-height:130px;max-height:300px}
-.wtg{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:18px 0 12px 52px}
+.whint{margin:0 0 8px}
+.wkx{position:relative;overflow-x:auto;overscroll-behavior-x:contain;margin-bottom:12px;padding-bottom:4px}
+.wgrid,.wtg{grid-template-columns:44px repeat(7,minmax(0,1fr));gap:8px}
+.wgut,.wax{position:sticky;left:0;z-index:4;background:var(--bg,var(--surface))}
+.wgut{align-self:stretch;padding-top:10px;text-align:right;font-size:11px;font-weight:800;color:var(--ink2);line-height:1.2}
+.wtg{position:relative;display:grid;margin-top:18px;padding-bottom:8px}
 .wtg .ptl{margin:0;border:0;border-left:1px solid var(--line);min-width:0;background:var(--surface);cursor:pointer}.wtg .pbk .bm,.wtg .pev .bm{white-space:normal;line-height:1.2}.wtg .ptl.today{background:color-mix(in srgb,var(--gM) 6%,transparent)}
-.wax{position:absolute;left:-52px;top:0;bottom:0;width:44px}.wax b{position:absolute;right:0;margin-top:-8px;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.wax{height:100%}.wax b{position:absolute;right:0;margin-top:-8px;font-size:11.5px;font-weight:700;color:var(--ink2)}
 .wtg .pbk{padding-left:7px;padding-right:5px}.wtg .pev{padding-left:6px;padding-right:4px}.wtg .bt{font-size:12.5px}.wtg .bm{font-size:11px}
-.wtg .pbk.sm .bm,.wtg .pev.sm .bm{display:none}
-@media (max-width:900px){.wgrid{margin-left:0}.wtg{display:none}.wday{min-height:0;max-height:none}}
+.wtg .pbk.sm .bm,.wtg .pev.sm .bm{display:none}.wday .wd{font-size:12.5px;white-space:nowrap}
+.wtg .pbk{touch-action:pan-x pan-y}.wtg .ptl.drop{outline:2px solid var(--gM);outline-offset:-2px}
+@media (max-width:900px){.wkin{min-width:830px}.wday{min-height:80px;padding:6px}}
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -1219,13 +1222,16 @@ function calSummary(sel){
 function calWeek(){
   const a = weekStart(S.cal.date), t = today(), od = overdueTasks();
   const sel = S.cal.sel >= a && S.cal.sel <= addDays(a, 6) ? S.cal.sel : (t >= a && t <= addDays(a, 6) ? t : a);
+  const grid = !!S.calOk;
   let days = '';
   for(let i = 0; i < 7; i++){
-    const d = addDays(a, i), ts = dueOn(d), ev = eventsOn(d), n = ts.filter(isOpen).length;
-    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x, {day:d})).join('') + '</div>';
+    const d = addDays(a, i), ts = dueOn(d), n = ts.filter(isOpen).length;
+    const ev = eventsOn(d).filter(e => !grid || e.allDay || !e.startTime);
+    const loose = ts.filter(x => !grid || !S.planner_blocks.some(p => p.day === d && p.taskId === x.id));
+    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + loose.map(x => ccard(x)).join('') + '</div>';
   }
   const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
-  return lane + '<div class="wgrid">' + days + '</div>' + (S.calOk ? weekTimes(a) : '') + calSummary(sel);
+  return lane + '<p class="faint whint">Top row: due that day, no time yet. Drag a task onto the hours to plan it, or onto another day’s top box to move its deadline.</p><div class="wkx" id="wkx" data-week="' + a + '" data-focus="' + Math.round((parse(sel) - parse(a)) / 864e5) + '"><div class="wkin"><div class="wgrid"><span class="wgut">No<br>time</span>' + days + '</div>' + (grid ? weekTimes(a) : '') + '</div></div>' + calSummary(sel);
 }
 
 /* planner blocks and appointments of one day, placed by time. Items that overlap share the width; everything else gets all of it. */
@@ -1246,7 +1252,7 @@ function timeline(d, lo, hi){
     const pos = 'top:' + (it.s - lo) * ppm + 'px;height:' + hh + 'px;left:calc(3px + (100% - 4px) * ' + it.col + ' / ' + it.n + ');width:calc((100% - 4px) / ' + it.n + ' - 2px)';
     if(it.e) return '<div class="pev' + size + '" style="' + pos + '" title="' + h(it.e.title) + ' · from Google Calendar"><span class="bt">' + calIcon + ' ' + h(it.e.title) + '</span><span class="bm">' + shortWhen(it.e.startTime, evEnd(it.e) - it.s) + '</span></div>';
     const x = it.b, done = blockDone(x);
-    return '<button class="pbk' + size + (done ? ' is-done' : '') + '"' + (canEdit ? ' data-bk="' + x.id + '"' : '') + ' style="' + pos + '" title="' + h(x.label) + '" data-act="' + (canEdit ? 'pbEdit' : 'openTask') + '" data-id="' + (canEdit ? x.id : x.taskId) + '"><span class="bt">' + h(x.label) + '</span><span class="bm">' + shortWhen(x.startTime, x.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>';
+    return '<button class="pbk' + size + (done ? ' is-done' : '') + '"' + (canEdit ? ' data-bk="' + x.id + '"' : '') + ' style="' + pos + '" title="' + h(x.label) + '" data-act="' + (canEdit ? 'pbEdit' : 'openTask') + '" data-id="' + (canEdit ? x.id : x.taskId) + '"><span class="bt">' + h(x.label) + '</span><span class="bm">' + shortWhen(x.startTime, x.minutes) + (S.tasks.some(k => k.id === x.taskId && k.due === d) ? ' · due' : '') + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>';
   }).join('');
 }
 function hourRange(days){
@@ -1343,6 +1349,15 @@ function calStep(n){
   render();
 }
 
+function planAt(id, col, y){
+  const t = S.tasks.find(x => x.id === id), day = col.dataset.drop;
+  if(!t || !isOpen(t)) return;
+  if(day < today()){ toast('That day has passed.'); return; }
+  const m = Math.min(Math.max(0, +col.dataset.lo + Math.floor((y - col.getBoundingClientRect().top) / 15) * 15), 23 * 60);
+  write('planner_blocks/' + newId(), 'set', {day:day, taskId:t.id, subtaskIndex:null, label:t.title.slice(0, 300), startTime:HHMM(m), minutes:60});
+  toast('Planned ' + fmt(day, 'short') + ' at ' + clock(m));
+}
+
 /* ---- dragging a task card to another day moves its deadline (mouse: drag; touch: press and hold) ---- */
 let drag = null;
 const dropAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('[data-drop]'); };
@@ -1355,7 +1370,8 @@ function beginDrag(){
   d.el.classList.add('lift'); document.body.classList.add('dragging');
   try{ if(navigator.vibrate) navigator.vibrate(10); }catch(e){}
   moveGhost(d.lx, d.ly);
-  d.edge = setInterval(() => { if(!drag) return; if(drag.ly < 90) window.scrollBy(0, -14); else if(drag.ly > innerHeight - 130) window.scrollBy(0, 14); }, 16);
+  d.edge = setInterval(() => { if(!drag) return; if(drag.ly < 90) window.scrollBy(0, -14); else if(drag.ly > innerHeight - 130) window.scrollBy(0, 14);
+    const w = document.getElementById('wkx'); if(w){ const b = w.getBoundingClientRect(); if(drag.lx > b.right - 32) w.scrollLeft += 8; else if(drag.lx < b.left + 70) w.scrollLeft -= 8; } }, 16);
 }
 function endDrag(cancel){
   if(!drag) return;
@@ -1364,7 +1380,7 @@ function endDrag(cancel){
   if(d.ghost) d.ghost.remove();
   d.el.classList.remove('lift'); document.body.classList.remove('dragging'); if(d.over) d.over.classList.remove('drop');
   noClickUntil = Date.now() + 350;
-  if(!cancel && d.over) moveDeadline(d.id, d.over.dataset.drop);
+  if(!cancel && d.over){ if(d.over.classList.contains('ptl')) planAt(d.id, d.over, d.ly); else moveDeadline(d.id, d.over.dataset.drop); }
 }
 document.addEventListener('pointerdown', e => {
   const c = e.target.closest('[data-drag]'); if(!c || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -1634,7 +1650,10 @@ function render(){
   const y = window.scrollY;
   navPaint();
   document.documentElement.style.setProperty('--clock', ((Date.now() / 1000) % (S.motion === 'full' ? 4 : 9)).toFixed(2) + 's');
+  const wk0 = document.getElementById('wkx'), wkPos = wk0 && [wk0.dataset.week, wk0.scrollLeft];
   viewEl.innerHTML = VIEWS[S.view]();
+  const wk = document.getElementById('wkx');
+  if(wk){ const cell = wk.querySelectorAll('.wday')[+wk.dataset.focus]; wk.scrollLeft = wkPos && wkPos[0] === wk.dataset.week ? wkPos[1] : cell ? cell.offsetLeft - 48 : 0; }
   if(S.enter){ viewEl.setAttribute('data-enter', ''); S.enter = false; } else viewEl.removeAttribute('data-enter');
   if(S.view === 'dash') ckPaint();
   window.scrollTo(0, y);
