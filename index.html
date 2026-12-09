@@ -416,6 +416,21 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .nbody{width:100%;min-height:180px;font-size:16px;line-height:1.55;resize:vertical}
 .f-panel.tall{max-height:min(760px,calc(100% - 32px))}
 
+.wday .ccard,.wday .cevt{align-items:flex-start}
+.wday .ccard .t,.wday .cevt .t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.wday{cursor:pointer}.wday.sel{box-shadow:0 0 0 2px var(--gM) inset}
+.pbk{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pbk[data-bk]{cursor:grab}.pbk.lifting{cursor:grabbing;box-shadow:0 14px 30px -10px rgba(0,0,0,.6);z-index:3}
+.ntool{display:flex;gap:6px;margin:0 0 8px}
+.ntool button{min-width:38px;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);font-weight:800;line-height:1}
+.ntool button:hover{border-color:var(--gB)}
+.ntool .f-h1{font:400 18px var(--f-d)}.ntool .f-h2{font-size:14px}
+.nscope{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.nscope select{width:auto;min-width:150px}
+.nfilt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.nfa{margin:0 4px;font-size:15px}
+.nview{line-height:1.6;font-size:16px}.nview p{margin:0 0 6px}.nh1{font:400 24px/1.25 var(--f-d);margin:8px 0 6px}.nh2{font-size:16px;font-weight:800;color:var(--acc);margin:10px 0 4px}
+.nli{display:flex;gap:10px;align-items:flex-start;padding:2px 0}.nb{flex:none;width:18px;text-align:center;color:var(--acc);font-weight:800}
+.nchk{flex:none;width:20px;height:20px;margin-top:2px;border-radius:6px;border:2px solid var(--line2);background:transparent;padding:0;display:inline-block}
+button.nchk{cursor:pointer}.nli.on .nchk,.nchk[aria-pressed=true]{background:linear-gradient(135deg,var(--gA),var(--gM));border-color:transparent}.nli.on span:last-child{opacity:.55;text-decoration:line-through}
+.nsp{height:8px}
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -542,7 +557,7 @@ const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null
 const lsSet = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const S = {
   view:'dash', enter:true, sb:null, user:null, auth:'checking', login:{email:'', pass:''}, loginErr:'', loginBusy:false, loaded:{tasks:false, projects:false, checkins:false},
-  tasks:[], projects:[], checkins:[], todos:[], todosOk:null, td:{text:'', day:'today'}, external_events:[], planner_blocks:[], calOk:null, notes:[], notesOk:null, nn:{text:'', plain:false}, nv:{tab:'review', q:''}, cal:{view:'week', date:today(), sel:today()}, xs:null, cfm:null,
+  tasks:[], projects:[], checkins:[], todos:[], todosOk:null, td:{text:'', day:'today'}, external_events:[], planner_blocks:[], calOk:null, notes:[], notesOk:null, nn:{text:'', plain:false, scope:'', cat:''}, nv:{tab:'review', q:'', scope:'', cat:''}, cal:{view:'week', date:today(), sel:today()}, xs:null, cfm:null,
   theme:document.documentElement.getAttribute('data-theme') || 'dark', accent:document.documentElement.getAttribute('data-accent') || 'ruby', motion:document.documentElement.getAttribute('data-motion') || 'subtle',
   subs:lsGet('pd.subs') === 'hide' ? 'hide' : 'show',
   f:{work:{cat:'all', sort:'priority', show:'open', q:''}, personal:{cat:'all', sort:'priority', show:'open', q:''}},
@@ -571,10 +586,10 @@ const FIELDS = {
   todos:['text', 'day', 'done', 'doneAt', 'createdAt'],
   external_events:['title', 'day', 'endDay', 'startTime', 'endTime', 'allDay', 'location', 'calendar'],
   planner_blocks:['day', 'taskId', 'subtaskIndex', 'label', 'startTime', 'minutes'],
-  notes:['body', 'status', 'items', 'createdAt']
+  notes:['body', 'status', 'items', 'createdAt', 'scope', 'category']
 };
 const COL = {at:'checked_at'};
-const NULLABLE = {due:1, focusDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1, originalDue:1, endDay:1, startTime:1, endTime:1, subtaskIndex:1};
+const NULLABLE = {due:1, focusDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1, originalDue:1, endDay:1, scope:1, startTime:1, endTime:1, subtaskIndex:1};
 const snake = k => COL[k] || k.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 function toRow(kind, doc){
   const row = {};
@@ -603,6 +618,8 @@ function fromRow(kind, r){
   FIELDS[kind].forEach(k => {
     let v = r[snake(k)];
     if(v == null) v = (k === 'subtasks' || k === 'log' || k === 'items') ? [] : (k === 'example' || k === 'archived' || k === 'done' || k === 'allDay') ? false : (k === 'pct' || k === 'priority') ? 0 : '';
+    if(k === 'scope') v = (v === 'work' || v === 'personal') ? v : '';
+    if(k === 'category') v = String(v).slice(0, 80);
     if(ENUMS[k] && !(k === 'status' && kind === 'notes')) v = ENUMS[k].indexOf(v) >= 0 ? v : (k === 'mode' ? '' : ENUMS[k][0]);
     if(k === 'priority') v = [0, 1, 2].indexOf(+v) >= 0 ? +v : 0;
     if(k === 'startTime' || k === 'endTime') v = /^\d{2}:\d{2}/.test(String(v)) ? String(v).slice(0, 5) : '';
@@ -1143,21 +1160,24 @@ function calMonth(){
     const dots = ts.slice(0, 6).map(x => '<i class="dot p' + (x.priority || 0) + (isOpen(x) && x.due < t ? ' late' : '') + (isOpen(x) ? '' : ' is-done') + '"></i>').join('') + ev.slice(0, 3).map(() => '<i class="dot ev"></i>').join('');
     cells += '<div class="mcell' + (inM ? '' : ' out') + (d === t ? ' today' : '') + (d === c.sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><span class="n">' + parse(d).getDate() + '</span><div class="mchips">' + chips + '</div><div class="mdots">' + dots + '</div></div>';
   }
-  const sel = c.sel, ts = dueOn(sel), ev = eventsOn(sel);
-  return '<div class="mgrid">' + cells + '</div>' +
-    '<section class="card" style="margin-top:14px"><div class="ch"><h2>' + fmt(sel, 'short') + '</h2><span class="sub">' + plural(ts.filter(isOpen).length, 'task') + ' due</span><span class="right"><button class="btn btn-sm" data-act="calDay" data-d="' + sel + '">Day</button></span></div>' +
+  return '<div class="mgrid">' + cells + '</div>' + calSummary(c.sel);
+}
+function calSummary(sel){
+  const ts = dueOn(sel), ev = eventsOn(sel), blocks = S.planner_blocks.filter(b => b.day === sel).length;
+  return '<section class="card" style="margin-top:14px"><div class="ch"><h2>' + fmt(sel, 'short') + '</h2><span class="sub">' + plural(ts.filter(isOpen).length, 'task') + ' due' + (blocks ? ' · ' + plural(blocks, 'planned block') : '') + '</span><span class="right"><button class="btn btn-sm btn-primary" data-act="calDay" data-d="' + sel + '">' + calIcon + ' Open day planner</button></span></div>' +
     (ts.length || ev.length ? '<div class="clist">' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>' : '<p class="empty">Nothing due.</p>') + '</section>';
 }
 
 function calWeek(){
   const a = weekStart(S.cal.date), t = today(), od = overdueTasks();
+  const sel = S.cal.sel >= a && S.cal.sel <= addDays(a, 6) ? S.cal.sel : (t >= a && t <= addDays(a, 6) ? t : a);
   let days = '';
   for(let i = 0; i < 7; i++){
     const d = addDays(a, i), ts = dueOn(d), ev = eventsOn(d), n = ts.filter(isOpen).length;
-    days += '<div class="wday' + (d === t ? ' today' : '') + '" data-drop="' + d + '"><h4><button class="wd" data-act="calDay" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>';
+    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>';
   }
   const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
-  return lane + '<div class="wgrid">' + days + '</div>';
+  return lane + '<div class="wgrid">' + days + '</div>' + calSummary(sel);
 }
 
 /* Day: the Daily Planner. An anchor for today, not a lock. Other days are read-only (history, or what an assistant planned ahead). */
@@ -1175,15 +1195,15 @@ function calDay(){
   for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * ppm + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
   const evH = timed.map(e => { const s = MIN(e.startTime), en = Math.min(evEnd(e), hi); return '<div class="pev" style="top:' + (s - lo) * ppm + 'px;height:' + Math.max(26, (en - s) * ppm - 2) + 'px" title="From Google Calendar">' + calIcon + '<span><b>' + evTime(e) + '</b> ' + h(e.title) + '</span></div>'; }).join('');
   const bkH = blocks.map(b => { const done = blockDone(b), hh = Math.max(30, b.minutes * ppm - 2);
-    return '<button class="pbk' + (done ? ' is-done' : '') + '" style="top:' + (MIN(b.startTime) - lo) * ppm + 'px;height:' + hh + 'px" data-act="' + (isToday ? 'pbEdit' : 'openTask') + '" data-id="' + (isToday ? b.id : b.taskId) + '"><span class="bt">' + h(b.label) + '</span><span class="bm">' + b.startTime + '–' + HHMM(MIN(b.startTime) + b.minutes) + ' · ' + dur(b.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>'; }).join('');
+    return '<button class="pbk' + (done ? ' is-done' : '') + '"' + (isToday ? ' data-bk="' + b.id + '"' : '') + ' style="top:' + (MIN(b.startTime) - lo) * ppm + 'px;height:' + hh + 'px" data-act="' + (isToday ? 'pbEdit' : 'openTask') + '" data-id="' + (isToday ? b.id : b.taskId) + '"><span class="bt">' + h(b.label) + '</span><span class="bm">' + b.startTime + '–' + HHMM(MIN(b.startTime) + b.minutes) + ' · ' + dur(b.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>'; }).join('');
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const nowH = isToday && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * ppm + 'px"></div>' : '';
   const planned = blocks.reduce((n, b) => n + b.minutes, 0);
   const quick = isToday && due.length ? '<div class="pq"><span class="faint">Due today</span>' + due.slice(0, 6).map(x => '<button class="chipb" data-act="pbNew" data-task="' + x.id + '">' + h(x.title.length > 28 ? x.title.slice(0, 27) + '…' : x.title) + '</button>').join('') + '</div>' : '';
   return '<section class="card"><div class="ch"><h2>' + (isToday ? 'Today’s plan' : past ? 'Plan history' : 'Plan') + '</h2><span class="sub">' + (planned ? dur(planned) + ' planned' : 'Nothing planned') + '</span>' + (isToday ? '<span class="right"><button class="btn btn-sm btn-primary" data-act="pbNew">' + ICON.plus.replace('width="22" height="22"', 'width="14" height="14"') + ' Block</button></span>' : '') + '</div>' +
     quick + (allDay.length ? '<div class="clist" style="margin-bottom:10px">' + allDay.map(cevt).join('') + '</div>' : '') +
-    '<div class="ptl" style="height:' + (hi - lo) * ppm + 'px">' + lines.join('') + evH + bkH + nowH + '</div>' +
-    (!blocks.length && isToday ? '<p class="empty">Nothing planned yet. Add a block, or ask your assistant to plan the day with you.</p>' : '') + '</section>';
+    '<div class="ptl" data-lo="' + lo + '" style="height:' + (hi - lo) * ppm + 'px">' + lines.join('') + evH + bkH + nowH + '</div>' +
+    (!blocks.length && isToday ? '<p class="empty">Nothing planned yet. Add a block, or ask your assistant to plan the day with you.</p>' : (blocks.length && isToday ? '<p class="faint" style="margin:10px 0 0;font-size:13px">Drag a block up or down to change its time (press and hold on a phone). Tap it to edit.</p>' : '')) + '</section>';
 }
 
 /* ---- sheets: the block editor and the "move a deadline set by others?" check ---- */
@@ -1281,15 +1301,54 @@ document.addEventListener('pointermove', e => {
 });
 document.addEventListener('pointerup', () => endDrag(false));
 document.addEventListener('pointercancel', () => endDrag(true));
-document.addEventListener('touchmove', e => { if(drag && drag.active && e.cancelable) e.preventDefault(); }, {passive:false});
-document.addEventListener('contextmenu', e => { if(e.target.closest('[data-drag]')) e.preventDefault(); });
+let bd = null;
+function bdStart(){ const d = bd; d.active = true; d.el.classList.add('lifting'); document.body.classList.add('dragging'); try{ if(navigator.vibrate) navigator.vibrate(10); }catch(e){} }
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-bk]'); if(!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const tl = el.closest('.ptl');
+  bd = {id:el.dataset.bk, el:el, tl:tl, lo:+tl.dataset.lo, y0:e.clientY, top0:parseFloat(el.style.top), h:parseFloat(el.style.height), top:parseFloat(el.style.top), active:false, touch:e.pointerType !== 'mouse'};
+  if(bd.touch) bd.timer = setTimeout(() => { if(bd && !bd.active) bdStart(); }, 320);
+});
+document.addEventListener('pointermove', e => {
+  if(!bd) return;
+  const dy = e.clientY - bd.y0;
+  if(!bd.active){ if(bd.touch){ if(Math.abs(dy) > 9){ clearTimeout(bd.timer); bd = null; } return; } if(Math.abs(dy) > 5) bdStart(); else return; }
+  const max = parseFloat(bd.tl.style.height) - bd.h;
+  bd.top = Math.min(Math.max(0, Math.round((bd.top0 + dy) / 15) * 15), Math.max(0, Math.round(max / 15) * 15));
+  bd.el.style.top = bd.top + 'px';
+  const m = bd.lo + bd.top, bm = bd.el.querySelector('.bm'); if(bm) bm.textContent = HHMM(m) + ' · moving';
+});
+function bdEnd(cancel){
+  if(!bd) return; const d = bd; bd = null; clearTimeout(d.timer);
+  if(!d.active) return;
+  d.el.classList.remove('lifting'); document.body.classList.remove('dragging'); noClickUntil = Date.now() + 350;
+  if(!cancel && d.top !== d.top0) write('planner_blocks/' + d.id, 'update', {startTime:HHMM(d.lo + d.top)}); else render();
+}
+document.addEventListener('pointerup', () => bdEnd(false));
+document.addEventListener('pointercancel', () => bdEnd(true));
+document.addEventListener('touchmove', e => { if(((drag && drag.active) || (bd && bd.active)) && e.cancelable) e.preventDefault(); }, {passive:false});
+document.addEventListener('contextmenu', e => { if(e.target.closest('[data-drag],[data-bk]')) e.preventDefault(); });
 
 /* ---------- Smart Notes: jot freely, an assistant proposes, you approve ---------- */
 const NSTAT = {inbox:'Waiting for sorting', proposed:'To review', filed:'Sorted', note:'Note'};
-const noteTitle = n => { const l = String(n.body || '').split('\n').find(x => x.trim()) || 'Empty note'; return l.length > 90 ? l.slice(0, 89) + '…' : l; };
-const noteRest = n => { const ls = String(n.body || '').split('\n').filter(x => x.trim()); return ls.slice(1).join(' ').slice(0, 140); };
+const stripMark = x => x.replace(/^\s*(#{1,2}\s+|-\s+|\[[ xX]\]\s+)/, '');
+const noteTitle = n => { const l = stripMark(String(n.body || '').split('\n').find(x => x.trim()) || 'Empty note'); return l.length > 90 ? l.slice(0, 89) + '…' : l; };
+const noteRest = n => { const ls = String(n.body || '').split('\n').filter(x => x.trim()); return ls.slice(1).map(stripMark).join(' ').slice(0, 140); };
 const pendingItems = () => { const o = []; S.notes.filter(n => n.status === 'proposed').forEach(n => n.items.forEach(i => { if(i.state === 'pending') o.push({n, i}); })); return o; };
 const notesSorted = () => S.notes.slice().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+function noteHtml(body, tick){
+  return String(body || '').split('\n').map((l, i) => {
+    let m;
+    if((m = /^##\s+(.*)$/.exec(l))) return '<h4 class="nh2">' + h(m[1]) + '</h4>';
+    if((m = /^#\s+(.*)$/.exec(l))) return '<h3 class="nh1">' + h(m[1]) + '</h3>';
+    if((m = /^\[([ xX])\]\s?(.*)$/.exec(l))){ const on = m[1] !== ' '; return '<div class="nli chk' + (on ? ' on' : '') + '">' + (tick ? '<button class="nchk" data-act="nTick" data-l="' + i + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Done' : 'Not done') + '"></button>' : '<span class="nchk"></span>') + '<span>' + h(m[2]) + '</span></div>'; }
+    if((m = /^-\s+(.*)$/.exec(l))) return '<div class="nli"><span class="nb">•</span><span>' + h(m[1]) + '</span></div>';
+    return l.trim() ? '<p>' + h(l) + '</p>' : '<div class="nsp"></div>';
+  }).join('');
+}
+const fmtBar = tid => '<div class="ntool" role="group" aria-label="Format">' + [['h1', 'Heading', 'H'], ['h2', 'Subheading', 'h'], ['ul', 'Bullet', '•'], ['todo', 'Checkbox', '☐']].map(f => '<button type="button" data-act="nFmt" data-f="' + f[0] + '" data-t="' + tid + '" aria-label="' + f[1] + '" title="' + f[1] + '" class="f-' + f[0] + '">' + f[2] + '</button>').join('') + '</div>';
+const catOpts = (scope, cur) => '<option value=""' + (cur ? '' : ' selected') + '>General</option>' + S.projects.filter(p => p.area === scope && !p.archived).map(p => '<option value="' + h(p.name) + '"' + (p.name === cur ? ' selected' : '') + '>' + h(p.name) + '</option>').join('');
+const scopePick = (scope, cat, t, bind) => '<div class="nscope">' + seg([['', 'No category'], ['work', 'Company'], ['personal', 'Personal']], scope, 'nScope', {label:'File under', fast:true, attr:' data-t="' + t + '"'}) + (scope ? '<select aria-label="Category" ' + bind + '>' + catOpts(scope, cat) + '</select>' : '') + '</div>';
 function itemMeta(i){
   if(i.kind === 'todo') return 'To-Do · ' + (i.day ? fmt(i.day, 'dm') : 'someday');
   const p = i.category ? i.category : 'General';
@@ -1303,8 +1362,8 @@ function vNotes(){
   if(S.notesOk === false) return '<div class="page-h"><div><h1>Notes</h1></div></div><section class="card"><h2>One-time setup needed</h2><p class="muted" style="margin-top:8px;max-width:60ch">Smart Notes needs a small addition to your database. Run supabase/updates/2026-12-09_03_smart_notes.sql in the Supabase SQL Editor, then reload this page.</p></section>';
   if(!ready() || S.notesOk == null) return '<div class="page-h"><div><h1>Notes</h1></div></div>' + skeleton();
   const v = S.nv, pend = pendingItems(), waiting = S.notes.filter(n => n.status === 'inbox').length;
-  const cap = '<section class="card ncap"><label class="sr" for="n-new">New note</label><textarea id="n-new" data-bind="nn.text" rows="3" placeholder="Jot anything. Type, or tap the mic on your keyboard to dictate."></textarea>' +
-    '<div class="ncap-f"><button class="chipb" data-act="nPlain" aria-pressed="' + (!!S.nn.plain) + '" title="Keep it as a note, never sort it into tasks">Just a note</button><button class="btn btn-primary" data-act="nSave">Save note</button></div></section>';
+  const cap = '<section class="card ncap"><label class="sr" for="n-new">New note</label>' + fmtBar('n-new') + '<textarea id="n-new" data-bind="nn.text" rows="3" placeholder="Jot anything. Type, or tap the mic on your keyboard to dictate.">' + h(S.nn.text) + '</textarea>' +
+    scopePick(S.nn.scope, S.nn.cat, 'cap', 'data-bind="nn.cat"') + '<div class="ncap-f"><button class="chipb" data-act="nPlain" aria-pressed="' + (!!S.nn.plain) + '" title="Keep it as a note, never sort it into tasks">Just a note</button><button class="btn btn-primary" data-act="nSave">Save note</button></div></section>';
   const tabs = seg([['review', 'Review' + (pend.length ? ' · ' + pend.length : '')], ['all', 'All notes']], v.tab, 'nTab', {label:'Notes view', fast:true});
   let body;
   if(v.tab === 'review'){
@@ -1312,9 +1371,14 @@ function vNotes(){
     body = groups.length ? groups.map(n => '<section class="card"><button class="nsrc" data-act="nOpen" data-n="' + n.id + '"><span class="faint">From your note · ' + fmt((n.createdAt || '').slice(0, 10) || today(), 'dm') + '</span><span>' + h(noteTitle(n)) + '</span></button>' + n.items.filter(i => i.state === 'pending').map(i => itemRow(n, i)).join('') + '</section>').join('')
       : '<section class="card"><p class="empty">Nothing to review.' + (waiting ? ' ' + plural(waiting, 'note') + ' waiting for your assistant to sort. Ask it to sort your notes.' : '') + '</p></section>';
   } else {
-    const q = (v.q || '').trim().toLowerCase(), list = notesSorted().filter(n => !q || String(n.body).toLowerCase().indexOf(q) >= 0);
-    body = '<div class="tools"><input class="search" id="n-q" type="search" data-bind="nv.q" data-render="1" placeholder="Search notes" value="' + h(v.q) + '" aria-label="Search notes"></div>' +
-      (list.length ? '<div class="nlist">' + list.map(n => '<button class="ncard" data-act="nOpen" data-n="' + n.id + '"><span class="nt">' + h(noteTitle(n)) + '</span>' + (noteRest(n) ? '<span class="nr">' + h(noteRest(n)) + '</span>' : '') + '<span class="nf"><span class="nst ns-' + n.status + '">' + NSTAT[n.status] + '</span><span class="faint">' + fmt((n.createdAt || '').slice(0, 10) || today(), 'dm') + '</span></span></button>').join('') + '</div>' : '<section class="card"><p class="empty">' + (q ? 'No notes match.' : 'No notes yet. Write the first one above.') + '</p></section>');
+    const q = (v.q || '').trim().toLowerCase();
+    const list = notesSorted().filter(n => (!q || String(n.body).toLowerCase().indexOf(q) >= 0) && (v.scope === '' || (v.scope === 'none' ? !n.scope : n.scope === v.scope)) && (!v.cat || (v.cat === '*gen' ? !n.category : n.category === v.cat)));
+    const cnt = k => S.notes.filter(n => k === '' ? true : k === 'none' ? !n.scope : n.scope === k).length;
+    const bar = v.scope === 'work' || v.scope === 'personal'
+      ? '<div class="nfilt"><button class="chipb" data-act="nFilt" data-s="">‹ Back</button><b class="nfa">' + AREAS[v.scope] + '</b><button class="chipb" data-act="nFiltCat" data-c="" aria-pressed="' + !v.cat + '">All</button><button class="chipb" data-act="nFiltCat" data-c="*gen" aria-pressed="' + (v.cat === '*gen') + '">General</button>' + S.projects.filter(p => p.area === v.scope && !p.archived).map(p => '<button class="chipb" data-act="nFiltCat" data-c="' + h(p.name) + '" aria-pressed="' + (v.cat === p.name) + '">' + h(p.name) + '</button>').join('') + '</div>'
+      : '<div class="nfilt">' + [['', 'All'], ['work', 'Company'], ['personal', 'Personal'], ['none', 'No category']].map(x => '<button class="chipb" data-act="nFilt" data-s="' + x[0] + '" aria-pressed="' + (v.scope === x[0]) + '">' + x[1] + ' <span class="faint">' + cnt(x[0]) + '</span></button>').join('') + '</div>';
+    body = bar + '<div class="tools"><input class="search" id="n-q" type="search" data-bind="nv.q" data-render="1" placeholder="Search notes" value="' + h(v.q) + '" aria-label="Search notes"></div>' +
+      (list.length ? '<div class="nlist">' + list.map(n => '<button class="ncard" data-act="nOpen" data-n="' + n.id + '"><span class="nt">' + h(noteTitle(n)) + '</span>' + (noteRest(n) ? '<span class="nr">' + h(noteRest(n)) + '</span>' : '') + '<span class="nf"><span class="nst ns-' + n.status + '">' + NSTAT[n.status] + '</span><span class="faint">' + (n.scope ? AREAS[n.scope] + (n.category ? ' › ' + h(n.category) : '') + ' · ' : '') + fmt((n.createdAt || '').slice(0, 10) || today(), 'dm') + '</span></span></button>').join('') + '</div>' : '<section class="card"><p class="empty">' + (q ? 'No notes match.' : 'No notes yet. Write the first one above.') + '</p></section>');
   }
   return '<div class="page-h nowrap"><div><h1>Notes</h1></div></div>' + cap + '<div class="cal-bar" style="margin-top:6px">' + tabs + '</div>' + body;
 }
@@ -1326,8 +1390,8 @@ function vNoteSheet(x){
     return '<div class="nitem done"><div class="nit"><span class="nk">' + (i.kind === 'todo' ? 'To-Do' : 'Task') + '</span><b>' + h(i.title) + '</b></div><div class="nmeta">' + (i.state === 'approved' ? 'Added' + (t ? ' · <button class="was" data-act="nGoTask" data-id="' + t.id + '">open task</button>' : '') : 'Skipped') + '</div></div>';
   }).join('');
   return '<div class="m-back" data-act="xsClose"></div><div class="f-panel tall" role="dialog" aria-modal="true" aria-label="Note"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><span class="nst ns-' + n.status + '" style="flex:1">' + NSTAT[n.status] + ' · ' + fmt((n.createdAt || '').slice(0, 10) || today(), 'short') + '</span><button class="icon-btn" data-act="xsClose" aria-label="Close">' + ICON.x + '</button></div>' +
-    '<div class="m-body"><label class="sr" for="xs-nbody">Note</label><textarea id="xs-nbody" class="nbody" data-xs="nbody" rows="9">' + h(n.body) + '</textarea>' + (its ? '<h3 class="faint" style="margin:6px 0 0;font-size:14px">Proposals</h3>' + its : '') + '</div>' +
-    '<div class="f-foot"><button class="btn btn-quiet" data-act="nDel">Delete</button>' + (n.status === 'note' ? '<button class="btn" data-act="nSortAgain">Ask to sort</button>' : n.status === 'inbox' ? '<button class="btn" data-act="nPlainNote">Keep as plain note</button>' : '<button class="btn" data-act="nSortAgain">Sort again</button>') + '</div></div>';
+    '<div class="m-body">' + (x.edit ? fmtBar('xs-nbody') + '<label class="sr" for="xs-nbody">Note</label><textarea id="xs-nbody" class="nbody" data-xs="nbody" rows="9">' + h(n.body) + '</textarea>' + scopePick(n.scope, n.category, 'note', 'data-xs="ncat"') : '<div class="nview">' + noteHtml(n.body, true) + '</div>' + (n.scope ? '<div class="faint" style="font-size:13px">' + AREAS[n.scope] + (n.category ? ' › ' + h(n.category) : '') + '</div>' : '')) + '' + (its ? '<h3 class="faint" style="margin:6px 0 0;font-size:14px">Proposals</h3>' + its : '') + '</div>' +
+    '<div class="f-foot"><button class="btn btn-quiet" data-act="nDel">Delete</button><button class="btn" data-act="nEditBody">' + (x.edit ? 'Done' : 'Edit text') + '</button>' + (n.status === 'note' ? '<button class="btn" data-act="nSortAgain">Ask to sort</button>' : n.status === 'inbox' ? '<button class="btn" data-act="nPlainNote">Keep as plain note</button>' : '<button class="btn" data-act="nSortAgain">Sort again</button>') + '</div></div>';
 }
 function vItemSheet(x){
   const isT = x.k === 'task', projs = S.projects.filter(p => p.area === x.area && !p.archived), known = !x.category || projs.some(p => p.name.toLowerCase() === x.category.toLowerCase());
@@ -1520,7 +1584,7 @@ const ACT = {
   calPrev(){ calStep(-1); }, calNext(){ calStep(1); },
   calToday(){ S.cal.date = today(); S.cal.sel = today(); render(); },
   calSel(b){ if(Date.now() < noClickUntil) return; S.cal.sel = b.dataset.d; render(); },
-  calDay(b){ S.cal.view = 'day'; S.cal.date = b.dataset.d; if(S.view !== 'calendar') go('calendar'); else { render(); window.scrollTo(0, 0); } },
+  calDay(b){ if(Date.now() < noClickUntil) return; S.cal.view = 'day'; S.cal.date = b.dataset.d; if(S.view !== 'calendar') go('calendar'); else { render(); window.scrollTo(0, 0); } },
   openWeek(){ S.cal.view = 'week'; S.cal.date = today(); S.cal.sel = today(); go('calendar'); },
   pbNew(b){ openBlock('', b.dataset.task || ''); },
   pbEdit(b){ openBlock(b.dataset.id); },
@@ -1530,10 +1594,28 @@ const ACT = {
   nSave(){
     const t = S.nn.text.trim(); if(!t){ const el = document.getElementById('n-new'); if(el) el.focus(); return; }
     if(!S.user){ toast('Sign in to save changes.'); return; }
-    write('notes/' + newId(), 'set', {body:t.slice(0, 20000), status:S.nn.plain ? 'note' : 'inbox', items:[], createdAt:nowIso()});
+    write('notes/' + newId(), 'set', {body:t.slice(0, 20000), status:S.nn.plain ? 'note' : 'inbox', items:[], createdAt:nowIso(), scope:S.nn.scope, category:S.nn.scope ? S.nn.cat : ''});
     S.nn.text = ''; render(); toast(S.nn.plain ? 'Note saved' : 'Saved. It will be sorted when you ask your assistant.');
   },
-  nOpen(b){ S.xs = {kind:'note', id:b.dataset.n}; openX(); },
+  nOpen(b){ S.xs = {kind:'note', id:b.dataset.n, edit:false}; openX(); },
+  nEditBody(){ S.xs.edit = !S.xs.edit; xsPaint(); if(S.xs.edit){ const t = document.getElementById('xs-nbody'); if(t) t.focus(); } },
+  nTick(b){ const n = S.notes.find(y => y.id === S.xs.id); if(!n) return; const ls = n.body.split('\n'), i = +b.dataset.l; ls[i] = /^\[ \]/.test(ls[i]) ? ls[i].replace('[ ]', '[x]') : ls[i].replace(/^\[[xX]\]/, '[ ]'); write('notes/' + n.id, 'update', {body:ls.join('\n')}); xsPaint(); },
+  nFmt(b){
+    const t = document.getElementById(b.dataset.t); if(!t) return;
+    const P = {h1:'# ', h2:'## ', ul:'- ', todo:'[ ] '}, v = t.value, pos = t.selectionStart || 0, ls = v.lastIndexOf('\n', pos - 1) + 1, le = v.indexOf('\n', pos), end = le < 0 ? v.length : le;
+    const line = v.slice(ls, end), m = /^(#{1,2} |- |\[[ xX]\] )/.exec(line), cur = m ? m[1] : '', want = P[b.dataset.f];
+    const nl = (cur === want ? '' : want) + line.slice(cur.length);
+    t.value = v.slice(0, ls) + nl + v.slice(end);
+    const np = ls + nl.length; t.focus(); t.setSelectionRange(np, np);
+    t.dispatchEvent(new Event('input', {bubbles:true})); t.dispatchEvent(new Event('change', {bubbles:true}));
+  },
+  nScope(b){
+    const sgt = (b.closest('.seg') || {dataset:{}}).dataset.t;
+    if(sgt === 'note' && S.xs && S.xs.kind === 'note'){ write('notes/' + S.xs.id, 'update', {scope:b.dataset.v, category:''}); xsPaint(); }
+    else { S.nn.scope = b.dataset.v; S.nn.cat = ''; render(); }
+  },
+  nFilt(b){ S.nv.scope = b.dataset.s; S.nv.cat = ''; render(); },
+  nFiltCat(b){ S.nv.cat = b.dataset.c; render(); },
   nApprove(b){ noteApprove(b.dataset.n, b.dataset.i); if(S.xs && S.xs.kind === 'note') xsPaint(); },
   nEdit(b){ noteEdit(b.dataset.n, b.dataset.i); },
   nSkip(b){ const n = S.notes.find(y => y.id === b.dataset.n); if(!n) return; saveItems(n, n.items.map(y => y.id === b.dataset.i ? Object.assign({}, y, {state:'skipped'}) : y)); if(S.xs && S.xs.kind === 'note') xsPaint(); },
@@ -1654,7 +1736,7 @@ const ACT = {
 };
 
 document.addEventListener('click', e => {
-  if(Date.now() < noClickUntil && e.target.closest('[data-drag]')){ e.preventDefault(); e.stopPropagation(); return; }
+  if(Date.now() < noClickUntil && e.target.closest('[data-drag],[data-bk]')){ e.preventDefault(); e.stopPropagation(); return; }
   const b = e.target.closest('[data-act]');
   if(S.popOpen && !e.target.closest('.pop') && !e.target.closest('[data-act="togglePop"]')) closePop();
   if(!e.target.closest('.dd')) closeDD();
@@ -1682,6 +1764,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if(el.dataset.bind && el.tagName === 'SELECT'){ setPath(el.dataset.bind, el.value); if(el.dataset.render) render(); }
+  if(el.dataset.bind === 'nn.cat') render();
   if(el.dataset.mchg && S.modal){
     const k = el.dataset.mchg, v = el.value;
     if(k === 'title'){ if(v.trim()) patchTask(S.modal, {title:v.trim().slice(0, 300)}); }
@@ -1690,6 +1773,7 @@ document.addEventListener('change', e => {
     else if(k === 'due'){ if(!v){ toast('Every task needs a deadline.'); renderModal(); } else patchTask(S.modal, {due:v}); }
     else patchTask(S.modal, {[k]:v.slice(0, 5000)});
   }
+  if(el.dataset.xs === 'ncat' && S.xs){ write('notes/' + S.xs.id, 'update', {category:el.value}); return; }
   if(el.dataset.xs === 'nbody' && S.xs){ write('notes/' + S.xs.id, 'update', {body:el.value.slice(0, 20000)}); return; }
   if(el.dataset.xs && S.xs){ const k = el.dataset.xs; S.xs[k === 'start' ? 'start' : k] = el.value; if(k === 'task') S.xs.sub = ''; xsPaint(); }
   if(el.dataset.rstatus && STATUS[el.value]) patchTask(el.dataset.rstatus, {status:el.value});

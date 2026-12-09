@@ -759,7 +759,7 @@ const TOOLS: Tool[] = [
   ,
   {
     name: 'list_notes',
-    description: 'The owner\'s Smart Notes. status "inbox" (default) = notes waiting for you to sort; "proposed" = notes whose proposals the owner has not answered yet; "filed" = answered; "note" = plain notes; "all". Notes are written by the owner by typing or dictating, so expect typos, mixed Thai and English and half sentences.',
+    description: 'The owner\'s Smart Notes. status "inbox" (default) = notes waiting for you to sort; "proposed" = notes whose proposals the owner has not answered yet; "filed" = answered; "note" = plain notes; "all". A note may already be filed under an area and category by the owner: use those as the default for items proposed from it. Notes are written by the owner by typing or dictating, so expect typos, mixed Thai and English and half sentences.',
     inputSchema: obj({status: S('inbox (default), proposed, filed, note or all'), limit: {type: 'integer', description: 'Default 20, max 50'}}),
     async run(a, ctx) {
       const st = String(a.status || 'inbox').toLowerCase();
@@ -813,9 +813,9 @@ const TOOLS: Tool[] = [
   {
     name: 'add_note', write: true,
     description: 'Save a note for the owner (for example something they said in this chat that they want kept). It appears in the Notes page. Set sort to false to keep it as a plain note that is never turned into tasks.',
-    inputSchema: obj({body: S('The note text'), sort: {type: 'boolean', description: 'false = plain note. Default true: it waits to be sorted into proposals.'}}, ['body']),
+    inputSchema: obj({body: S('The note text'), sort: {type: 'boolean', description: 'false = plain note. Default true: it waits to be sorted into proposals.'}, area: S('Optional: work or personal'), category: S('Optional category name inside that area')}, ['body']),
     async run(a, ctx) {
-      const row = {id: crypto.randomUUID(), user_id: ctx.uid, body: clean(a.body, 'body', 20000), status: a.sort === false ? 'note' : 'inbox', items: [], created_at: ctx.nowIso, updated_by: ctx.actor};
+      const row = {id: crypto.randomUUID(), user_id: ctx.uid, body: clean(a.body, 'body', 20000), status: a.sort === false ? 'note' : 'inbox', items: [], scope: a.area === undefined ? null : parseArea(a.area), category: a.category ? String(a.category).slice(0, 80) : '', created_at: ctx.nowIso, updated_by: ctx.actor};
       await fetchNotes(ctx);
       const {error} = await ctx.db.from('notes').insert(row);
       if(error) throw new Error(error.message);
@@ -836,7 +836,7 @@ const blockShape = (b: any, tasks: any[]) => { const t = tasks.find(x => x.id ==
 const needsSetup = (e: any) => { if(/relation|does not exist|schema cache/i.test(String(e && e.message))) throw new ToolError('This part of the dashboard is not set up in the database yet. Ask the owner to run supabase/updates/2026-12-09_02_calendar_planner.sql in the Supabase SQL Editor.'); throw e; };
 const fetchEvents = async (ctx: Ctx) => { try{ return await fetchTable(ctx, 'external_events'); }catch(e){ return needsSetup(e); } };
 const fetchBlocks = async (ctx: Ctx) => { try{ return await fetchTable(ctx, 'planner_blocks'); }catch(e){ return needsSetup(e); } };
-const noteShape = (n: any) => ({id: n.id, created: String(n.created_at || '').slice(0, 10), status: n.status, body: n.body, items: (n.items || []).map((i: any) => ({kind: i.kind, title: i.title, state: i.state, due: i.due || undefined, day: i.day || undefined}))});
+const noteShape = (n: any) => ({id: n.id, created: String(n.created_at || '').slice(0, 10), status: n.status, area: n.scope || undefined, category: n.category || undefined, body: n.body, items: (n.items || []).map((i: any) => ({kind: i.kind, title: i.title, state: i.state, due: i.due || undefined, day: i.day || undefined}))});
 const fetchNotes = async (ctx: Ctx) => { try{ return await fetchTable(ctx, 'notes'); }catch(e){ return needsSetupNotes(e); } };
 const needsSetupNotes = (e: any) => { if(/relation|does not exist|schema cache/i.test(String(e && e.message))) throw new ToolError('Smart Notes is not set up in the database yet. Ask the owner to run supabase/updates/2026-12-09_03_smart_notes.sql in the Supabase SQL Editor.'); throw e; };
 const fetchMoves = async (ctx: Ctx) => { try{ return await fetchTable(ctx, 'deadline_moves'); }catch(e){ return needsSetup(e); } };

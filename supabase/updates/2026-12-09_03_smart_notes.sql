@@ -13,10 +13,14 @@ create table if not exists public.notes (
   body       text not null default '' check (char_length(body) <= 20000),
   status     text not null default 'inbox' check (status in ('inbox', 'proposed', 'filed', 'note')),
   items      jsonb not null default '[]'::jsonb,
+  scope      text check (scope in ('work', 'personal')),   -- Company / Personal, or empty
+  category   text not null default '',                       -- category name inside that area, empty = General
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   updated_by text not null default 'app'
 );
+alter table public.notes add column if not exists scope text check (scope in ('work', 'personal'));
+alter table public.notes add column if not exists category text not null default '';
 create index if not exists notes_user_status_idx on public.notes (user_id, status, created_at desc);
 
 drop trigger if exists touch_notes on public.notes;
