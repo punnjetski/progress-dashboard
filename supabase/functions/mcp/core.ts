@@ -9,7 +9,7 @@ const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MAX_BODY = 100_000;        // bytes of JSON per request
 const MAX_SUBTASKS = 100;        // per task
 const MAX_LOG = 500;             // progress-log entries per task
-const STATUSES = ['todo', 'doing', 'blocked', 'done'];
+const STATUSES = ['todo', 'doing', 'blocked', 'awaiting', 'done'];
 const PRIO_NAME = ['Normal', 'High', 'Urgent'];
 const AREA_NAME: Record<string, string> = {work: 'Company', personal: 'Personal'};
 const CORS = {
@@ -22,7 +22,7 @@ const CORS = {
 const INSTRUCTIONS = [
   'This server manages the owner\'s personal task dashboard ("Progress Dashboard").',
   'Structure: Area (Company or Personal) > Category (e.g. "Demand Plan") > Task > optional subtasks.',
-  'Priority levels: Normal, High, Urgent. Statuses: todo, doing, blocked, done. Dates are YYYY-MM-DD in the owner\'s timezone.',
+  'Priority levels: Normal, High, Urgent. Statuses: todo, doing, blocked, awaiting (Awaiting Approval: the owner is waiting for someone else to approve), done. Dates are YYYY-MM-DD in the owner\'s timezone.',
   '"Today\'s Priority" is the list the owner picks to focus on today. Only add to it when asked.',
   'Call list_categories before creating or moving a task so you reuse an existing category instead of inventing a new one. Every task needs a category and a deadline.',
   'Two kinds of items: tasks are real work that takes time (a category, a deadline, progress). To-dos are small reminders such as "call my manager" or "buy moisturizer": use add_todo for those, list_todos to read them, and update_todo to tick one off or move it to another day.',
@@ -61,7 +61,8 @@ function parsePriority(v: any): number {
   return i;
 }
 function parseStatus(v: any): string {
-  const s = String(v).toLowerCase();
+  let s = String(v).toLowerCase().trim().replace(/[s_-]+/g, ' ');
+  if(s === 'awaiting approval' || s === 'waiting' || s === 'awaiting approve') s = 'awaiting';
   if(!STATUSES.includes(s)) throw new ToolError('status must be one of: ' + STATUSES.join(', '));
   return s;
 }
@@ -154,6 +155,7 @@ function scoreTask(t: any, ctx: Ctx) {
   const p = pctOf(t);
   if(p >= 70 && p < 100){ score += 5; reasons.push(`${p}% done, close to finishing`); }
   if(t.status === 'blocked'){ score -= 30; reasons.push('Blocked: needs unblocking before it can move'); }
+  if(t.status === 'awaiting'){ score -= 20; reasons.push('Awaiting approval: waiting on someone else, nothing to do until they answer'); }
   if(!reasons.length) reasons.push('No deadline and normal priority');
   return {score, reasons};
 }
@@ -186,13 +188,14 @@ const TOOLS: Tool[] = [
         today: ctx.today,
         counts: {
           open: open.length, overdue: overdue.length, due_next_7_days: soon.length,
-          doing: open.filter(t => t.status === 'doing').length, blocked: open.filter(t => t.status === 'blocked').length,
+          doing: open.filter(t => t.status === 'doing').length, blocked: open.filter(t => t.status === 'blocked').length, awaiting_approval: open.filter(t => t.status === 'awaiting').length,
           in_todays_priority: open.filter(t => t.focus_date === ctx.today).length,
           done_last_7_days: tasks.filter(t => t.done_date && t.done_date > addDays(ctx.today, -7)).length
         },
         todays_priority: open.filter(t => t.focus_date === ctx.today).sort(rank).map(b),
         overdue: overdue.map(b), due_next_7_days: soon.map(b),
         blocked: open.filter(t => t.status === 'blocked').sort(rank).map(b),
+        awaiting_approval: open.filter(t => t.status === 'awaiting').sort(rank).map(b),
         categories: projects.filter(p => !p.archived).map(p => {
           const ts = tasks.filter(t => t.project_id === p.id);
           return {name: p.name, area: AREA_NAME[p.area], open: ts.filter(t => t.status !== 'done').length, done: ts.filter(t => t.status === 'done').length,
@@ -206,7 +209,7 @@ const TOOLS: Tool[] = [
     name: 'list_tasks', write: false,
     description: 'List tasks with filters. Default: open tasks, sorted by priority then deadline. Returns full detail when include_details is true.',
     inputSchema: obj({
-      status: S('open (default, everything not done), all, todo, doing, blocked or done'),
+      status: S('open (default, everything not done), all, todo, doing, blocked, awaiting (Awaiting Approval) or done'),
       area: S('Company or Personal'), category: S('Category name'),
       min_priority: S('Normal, High or Urgent. Only tasks at least this important.'),
       due_before: S('YYYY-MM-DD. Only tasks due on or before this date.'),
@@ -270,14 +273,15 @@ const TOOLS: Tool[] = [
       const count = Math.min(Math.max(parseInt(a.count) || 5, 1), 20);
       const scored = open.map(t => Object.assign({t}, scoreTask(t, ctx))).sort((x, y) => y.score - x.score || rank(x.t, y.t));
       const row = (s: any, i: number) => Object.assign({rank: i + 1, score: s.score}, shape(s.t, projects, ctx, true), {reasons: s.reasons});
-      const movable = scored.filter(s => s.t.status !== 'blocked');
+      const movable = scored.filter(s => s.t.status !== 'blocked' && s.t.status !== 'awaiting');
       const checkin = (await fetchTable(ctx, 'checkins')).find(c => String(c.date) === ctx.today);
       return {
         today: ctx.today,
         readiness_today: checkin ? {mode: checkin.mode, body: checkin.body, mind: checkin.mind, note: MODE_NOTE[checkin.mode] || ''} : null,
-        how_scores_work: 'Urgent +40, High +20; overdue +50 to +70, due today +45, tomorrow +35, within 3 days +25, 7 days +15, 14 days +5; in progress +8; already picked for today +10; 70%+ done +5; blocked -30.',
+        how_scores_work: 'Urgent +40, High +20; overdue +50 to +70, due today +45, tomorrow +35, within 3 days +25, 7 days +15, 14 days +5; in progress +8; already picked for today +10; 70%+ done +5; blocked -30; awaiting approval -20.',
         suggested_todays_priority: movable.slice(0, count).map(row),
         blocked_needing_attention: scored.filter(s => s.t.status === 'blocked').map(row),
+        awaiting_approval: scored.filter(s => s.t.status === 'awaiting').map(row),
         full_ranking: scored.slice(0, 50).map(row)
       };
     }
@@ -364,7 +368,7 @@ const TOOLS: Tool[] = [
     name: 'update_task', write: true,
     description: 'Change fields of an existing task. Only the fields you pass are changed. To mark done you can also use complete_task.',
     inputSchema: obj({
-      id: S('Task id'), title: S('New title'), status: S('todo, doing, blocked or done'), priority: S('Normal, High or Urgent'),
+      id: S('Task id'), title: S('New title'), status: S('todo, doing, blocked, awaiting (Awaiting Approval) or done'), priority: S('Normal, High or Urgent'),
       due: S('New deadline: YYYY-MM-DD, "today" or "tomorrow". A deadline cannot be removed.'), notes: S('Replaces the notes'),
       category: S('Move to this existing category. Empty string = uncategorised.'), area: S('Company or Personal (only for uncategorised tasks)'),
       progress_pct: {type: 'integer', description: '0-100. Ignored when the task has subtasks (progress comes from them).'},

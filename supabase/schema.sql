@@ -23,7 +23,7 @@ create table if not exists public.tasks (
   title       text not null,
   area        text not null default 'work' check (area in ('work', 'personal')),
   project_id  text,
-  status      text not null default 'todo' check (status in ('todo', 'doing', 'blocked', 'done')),
+  status      text not null default 'todo' check (status in ('todo', 'doing', 'blocked', 'awaiting', 'done')),
   priority    smallint not null default 0 check (priority between 0 and 2),   -- 0 Normal, 1 High, 2 Urgent
   due         date,
   pct         smallint not null default 0 check (pct between 0 and 100),

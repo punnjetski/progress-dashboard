@@ -163,6 +163,9 @@ c = await call('add_task', {title: 'x', category: 'Nope', due: 'today'}); ok(c.e
 c = await call('add_task', {title: 'Buy gift', category: 'Investment', due: '2026-12-01'}); ok(c.data.ok && T.tasks.at(-1).area === 'personal' && T.tasks.at(-1).project_id === 'p_inv', 'personal task under its category');
 c = await call('add_task', {title: 'No deadline', category: 'Demand Plan'}); ok(c.err && /deadline/.test(c.data), 'add_task without a deadline is refused', c.data);
 c = await call('add_task', {title: 'No category', due: 'today'}); ok(c.err && /category/.test(c.data), 'add_task without a category is refused', c.data);
+c = await call('update_task', {id: 't2', status: 'Awaiting Approval'}); ok(c.data.ok && T.tasks.find(t => t.id === 't2').status === 'awaiting', 'status Awaiting Approval is accepted and stored as awaiting', c.data);
+c = await call('suggest_priorities', {}); ok(!c.data.suggested_todays_priority.some(x => x.id === 't2') && c.data.awaiting_approval.some(x => x.id === 't2'), 'awaiting tasks are not suggested for today and are listed separately', c.data);
+T.tasks.find(t => t.id === 't2').status = 'todo';
 c = await call('update_task', {id: 't2', due: ''}); ok(c.err && /deadline/.test(c.data) && T.tasks.find(t => t.id === 't2').due === '2026-11-03', 'a deadline cannot be cleared', c.data);
 c = await call('add_task', {title: 'bad date', category: 'Demand Plan', due: '12/01/2026'}); ok(c.err && /YYYY-MM-DD/.test(c.data), 'bad date rejected');
 c = await call('add_task', {title: '   ', category: 'Demand Plan', due: 'today'}); ok(c.err, 'empty title rejected');
