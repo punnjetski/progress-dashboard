@@ -343,7 +343,7 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .ccard .d{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ink3,var(--ink2))}
 .ccard.p1 .d{background:var(--p1)}.ccard.p2 .d{background:var(--p2)}
 .ccard .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ccard.late{border-color:var(--bad);color:var(--bad)}.ccard.late .d{background:var(--bad)}
+.ccard.late .d{background:var(--bad)}
 .ccard.is-done{opacity:.5;text-decoration:line-through;cursor:pointer}
 .ccard .fl{flex:none;display:inline-flex;color:var(--p1)}
 .ccard .wasm,.cevt .wasm{flex:none;font-size:11px;font-weight:800;color:var(--ink2)}
@@ -383,7 +383,7 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .note.moved{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--surface2);font-size:13px}
 @media (max-width:900px){
   .mcell{min-height:62px;padding:4px}.mcell .mchips{display:none}.mdots{display:flex}.mcell .n{font-size:12px}
-  .wgrid{grid-template-columns:1fr}.wday{min-height:0}
+  .wgrid{grid-template-columns:1fr}.wday{min-height:0;max-height:none}
   .cal-bar{margin:10px 0}.pev{right:30%}.pbk{left:calc(70% - 40px)}
 }
 @media (pointer:coarse){.ccard{cursor:pointer}}
@@ -416,8 +416,12 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .nbody{width:100%;min-height:180px;font-size:16px;line-height:1.55;resize:vertical}
 .f-panel.tall{max-height:min(760px,calc(100% - 32px))}
 
-.wday .ccard,.wday .cevt{align-items:flex-start}
-.wday .ccard .t,.wday .cevt .t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.wday .ccard,.wday .cevt{align-items:flex-start;flex-wrap:wrap}
+.wday .ccard .t,.wday .cevt .t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;flex:1 1 90px}
+.wtm{flex:none;margin-left:auto;padding:1px 7px;border-radius:7px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--ink);font-size:11px;font-weight:800;white-space:nowrap}
+.wtm.none{background:transparent;border:1px dashed var(--line2);color:var(--ink2);font-weight:700}
+.mtop{display:flex;justify-content:space-between;align-items:center}
+.wgrid{align-items:stretch}.wday{min-height:230px;max-height:460px;overflow-y:auto}
 .wday{cursor:pointer}.wday.sel{box-shadow:0 0 0 2px var(--gM) inset}
 .pbk{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pbk[data-bk]{cursor:grab}.pbk.lifting{cursor:grabbing;box-shadow:0 14px 30px -10px rgba(0,0,0,.6);z-index:3}
 .ntool{display:flex;gap:6px;margin:0 0 8px}
@@ -431,6 +435,20 @@ body.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .nchk{flex:none;width:20px;height:20px;margin-top:2px;border-radius:6px;border:2px solid var(--line2);background:transparent;padding:0;display:inline-block}
 button.nchk{cursor:pointer}.nli.on .nchk,.nchk[aria-pressed=true]{background:linear-gradient(135deg,var(--gA),var(--gM));border-color:transparent}.nli.on span:last-child{opacity:.55;text-decoration:line-through}
 .nsp{height:8px}
+.ned{min-height:96px;padding:12px 14px;border-radius:var(--rs);border:1px solid var(--ctl);background:var(--surface);font-size:16px;line-height:1.55;outline:0;overflow-wrap:break-word;caret-color:var(--gB)}
+.ned:focus{border-color:var(--gB);box-shadow:0 0 0 3px color-mix(in srgb,var(--gB) 22%,transparent)}
+.ned.empty:before{content:attr(data-ph);color:var(--ink2);opacity:.7;position:absolute;pointer-events:none}
+.ned.empty{position:relative}.ned.empty>div:first-child{min-height:1.55em}
+.ned .l-h1{font:400 26px/1.25 var(--f-d);margin:6px 0 2px}.ned .l-h2{font-size:17px;font-weight:800;color:var(--acc);margin:8px 0 2px}
+.ned .l-ul,.ned .l-todo{position:relative;padding-left:30px}
+.ned .l-ul:before{content:"•";position:absolute;left:8px;color:var(--acc);font-weight:800}
+.ned .l-todo:before{content:"";position:absolute;left:4px;top:.28em;width:18px;height:18px;border-radius:5px;border:2px solid var(--line2);cursor:pointer}
+.ned .l-todo.on:before{background:linear-gradient(135deg,var(--gA),var(--gM));border-color:transparent}
+.ned .l-todo.on{opacity:.6;text-decoration:line-through}
+.nli .nchk{min-width:0;min-height:0;width:20px;height:20px;padding:0;margin-top:3px;box-sizing:border-box}
+.nli.chk>span:last-child{flex:1;min-width:0}
+@media (max-width:900px){.wday{min-height:0;max-height:none}}
+.mtop .icon-btn[aria-current=page]{color:var(--acc);background:var(--surface2)}
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
@@ -1130,7 +1148,9 @@ const blockDone = b => { const t = S.tasks.find(x => x.id === b.taskId); if(!t) 
 function ccard(t, o){
   o = o || {};
   const open = isOpen(t), late = open && t.due && t.due < today();
-  return '<button class="ccard p' + (t.priority || 0) + (late ? ' late' : '') + (open ? '' : ' is-done') + '"' + (open ? ' data-drag="' + t.id + '"' : '') + ' data-act="openTask" data-id="' + t.id + '"><i class="d"></i><span class="t">' + h(t.title) + '</span>' +
+  let when = '';
+  if(o.day && open){ const bs = S.planner_blocks.filter(b => b.day === o.day && b.taskId === t.id).sort((a, b) => MIN(a.startTime) - MIN(b.startTime)); when = bs.length ? '<span class="wtm" title="Planned time">' + bs[0].startTime + ' · ' + dur(bs[0].minutes) + (bs.length > 1 ? ' +' + (bs.length - 1) : '') + '</span>' : '<span class="wtm none" title="No time planned yet">no time</span>'; }
+  return '<button class="ccard p' + (t.priority || 0) + (late ? ' late' : '') + (open ? '' : ' is-done') + '"' + (open ? ' data-drag="' + t.id + '"' : '') + ' data-act="openTask" data-id="' + t.id + '"><i class="d"></i><span class="t">' + h(t.title) + '</span>' + when +
     (o.date ? '<span class="wasm">due ' + fmt(t.due, 'dm') + '</span>' : '') +
     (isOthers(t) ? '<span class="fl" title="Deadline set by others">' + ICON.flag + '</span>' : '') +
     (dueMoved(t) && open ? '<span class="wasm">was ' + fmt(t.originalDue, 'dm') + '</span>' : '') + '</button>';
@@ -1158,14 +1178,14 @@ function calMonth(){
     const items = ts.map(x => ccard(x)).concat(ev.map(cevt));
     const chips = items.slice(0, 3).join('') + (items.length > 3 ? '<span class="more">+' + (items.length - 3) + ' more</span>' : '');
     const dots = ts.slice(0, 6).map(x => '<i class="dot p' + (x.priority || 0) + (isOpen(x) && x.due < t ? ' late' : '') + (isOpen(x) ? '' : ' is-done') + '"></i>').join('') + ev.slice(0, 3).map(() => '<i class="dot ev"></i>').join('');
-    cells += '<div class="mcell' + (inM ? '' : ' out') + (d === t ? ' today' : '') + (d === c.sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><span class="n">' + parse(d).getDate() + '</span><div class="mchips">' + chips + '</div><div class="mdots">' + dots + '</div></div>';
+    cells += '<div class="mcell' + (inM ? '' : ' out') + (d === t ? ' today' : '') + (d === c.sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><div class="mtop"><span class="n">' + parse(d).getDate() + '</span>' + (ts.filter(isOpen).length ? '<span class="faint">' + ts.filter(isOpen).length + '</span>' : '') + '</div><div class="mchips">' + chips + '</div><div class="mdots">' + dots + '</div></div>';
   }
   return '<div class="mgrid">' + cells + '</div>' + calSummary(c.sel);
 }
 function calSummary(sel){
   const ts = dueOn(sel), ev = eventsOn(sel), blocks = S.planner_blocks.filter(b => b.day === sel).length;
   return '<section class="card" style="margin-top:14px"><div class="ch"><h2>' + fmt(sel, 'short') + '</h2><span class="sub">' + plural(ts.filter(isOpen).length, 'task') + ' due' + (blocks ? ' · ' + plural(blocks, 'planned block') : '') + '</span><span class="right"><button class="btn btn-sm btn-primary" data-act="calDay" data-d="' + sel + '">' + calIcon + ' Open day planner</button></span></div>' +
-    (ts.length || ev.length ? '<div class="clist">' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>' : '<p class="empty">Nothing due.</p>') + '</section>';
+    (ts.length || ev.length ? '<div class="clist">' + ev.map(cevt).join('') + ts.map(x => ccard(x, {day:sel})).join('') + '</div>' : '<p class="empty">Nothing due.</p>') + '</section>';
 }
 
 function calWeek(){
@@ -1174,7 +1194,7 @@ function calWeek(){
   let days = '';
   for(let i = 0; i < 7; i++){
     const d = addDays(a, i), ts = dueOn(d), ev = eventsOn(d), n = ts.filter(isOpen).length;
-    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x)).join('') + '</div>';
+    days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><h4><button class="wd" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + '</button>' + (n ? '<span class="faint">' + n + '</span>' : '') + '</h4>' + ev.map(cevt).join('') + ts.map(x => ccard(x, {day:d})).join('') + '</div>';
   }
   const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
   return lane + '<div class="wgrid">' + days + '</div>' + calSummary(sel);
@@ -1182,7 +1202,7 @@ function calWeek(){
 
 /* Day: the Daily Planner. An anchor for today, not a lock. Other days are read-only (history, or what an assistant planned ahead). */
 function calDay(){
-  const c = S.cal, d = c.date, isToday = d === today(), past = d < today();
+  const c = S.cal, d = c.date, isToday = d === today(), past = d < today(), canEdit = !past;
   if(S.calOk === false) return '<section class="card"><h2>One-time setup needed</h2><p class="muted" style="margin-top:8px;max-width:60ch">The calendar appointments and the Daily Planner need a small addition to your database. Everything else keeps working. Run supabase/updates/2026-12-09_02_calendar_planner.sql in the Supabase SQL Editor, then reload this page.</p></section>';
   const blocks = S.planner_blocks.filter(b => b.day === d).sort((x, y) => MIN(x.startTime) - MIN(y.startTime));
   const evs = eventsOn(d), timed = evs.filter(e => !e.allDay && e.startTime), allDay = evs.filter(e => e.allDay || !e.startTime);
@@ -1195,15 +1215,15 @@ function calDay(){
   for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * ppm + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
   const evH = timed.map(e => { const s = MIN(e.startTime), en = Math.min(evEnd(e), hi); return '<div class="pev" style="top:' + (s - lo) * ppm + 'px;height:' + Math.max(26, (en - s) * ppm - 2) + 'px" title="From Google Calendar">' + calIcon + '<span><b>' + evTime(e) + '</b> ' + h(e.title) + '</span></div>'; }).join('');
   const bkH = blocks.map(b => { const done = blockDone(b), hh = Math.max(30, b.minutes * ppm - 2);
-    return '<button class="pbk' + (done ? ' is-done' : '') + '"' + (isToday ? ' data-bk="' + b.id + '"' : '') + ' style="top:' + (MIN(b.startTime) - lo) * ppm + 'px;height:' + hh + 'px" data-act="' + (isToday ? 'pbEdit' : 'openTask') + '" data-id="' + (isToday ? b.id : b.taskId) + '"><span class="bt">' + h(b.label) + '</span><span class="bm">' + b.startTime + '–' + HHMM(MIN(b.startTime) + b.minutes) + ' · ' + dur(b.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>'; }).join('');
+    return '<button class="pbk' + (done ? ' is-done' : '') + '"' + (canEdit ? ' data-bk="' + b.id + '"' : '') + ' style="top:' + (MIN(b.startTime) - lo) * ppm + 'px;height:' + hh + 'px" data-act="' + (canEdit ? 'pbEdit' : 'openTask') + '" data-id="' + (canEdit ? b.id : b.taskId) + '"><span class="bt">' + h(b.label) + '</span><span class="bm">' + b.startTime + '–' + HHMM(MIN(b.startTime) + b.minutes) + ' · ' + dur(b.minutes) + (past ? (done ? ' · done' : ' · not done') : '') + '</span></button>'; }).join('');
   const nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const nowH = isToday && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * ppm + 'px"></div>' : '';
   const planned = blocks.reduce((n, b) => n + b.minutes, 0);
-  const quick = isToday && due.length ? '<div class="pq"><span class="faint">Due today</span>' + due.slice(0, 6).map(x => '<button class="chipb" data-act="pbNew" data-task="' + x.id + '">' + h(x.title.length > 28 ? x.title.slice(0, 27) + '…' : x.title) + '</button>').join('') + '</div>' : '';
-  return '<section class="card"><div class="ch"><h2>' + (isToday ? 'Today’s plan' : past ? 'Plan history' : 'Plan') + '</h2><span class="sub">' + (planned ? dur(planned) + ' planned' : 'Nothing planned') + '</span>' + (isToday ? '<span class="right"><button class="btn btn-sm btn-primary" data-act="pbNew">' + ICON.plus.replace('width="22" height="22"', 'width="14" height="14"') + ' Block</button></span>' : '') + '</div>' +
+  const quick = canEdit && due.length ? '<div class="pq"><span class="faint">' + (isToday ? 'Due today' : 'Due this day') + '</span>' + due.slice(0, 6).map(x => '<button class="chipb" data-act="pbNew" data-task="' + x.id + '">' + h(x.title.length > 28 ? x.title.slice(0, 27) + '…' : x.title) + '</button>').join('') + '</div>' : '';
+  return '<section class="card"><div class="ch"><h2>' + (isToday ? 'Today’s plan' : past ? 'Plan history' : 'Plan') + '</h2><span class="sub">' + (planned ? dur(planned) + ' planned' : 'Nothing planned') + '</span>' + (canEdit ? '<span class="right"><button class="btn btn-sm btn-primary" data-act="pbNew">' + ICON.plus.replace('width="22" height="22"', 'width="14" height="14"') + ' Block</button></span>' : '') + '</div>' +
     quick + (allDay.length ? '<div class="clist" style="margin-bottom:10px">' + allDay.map(cevt).join('') + '</div>' : '') +
     '<div class="ptl" data-lo="' + lo + '" style="height:' + (hi - lo) * ppm + 'px">' + lines.join('') + evH + bkH + nowH + '</div>' +
-    (!blocks.length && isToday ? '<p class="empty">Nothing planned yet. Add a block, or ask your assistant to plan the day with you.</p>' : (blocks.length && isToday ? '<p class="faint" style="margin:10px 0 0;font-size:13px">Drag a block up or down to change its time (press and hold on a phone). Tap it to edit.</p>' : '')) + '</section>';
+    (!blocks.length && canEdit ? '<p class="empty">Nothing planned yet. Add a block, or ask your assistant to plan the day with you.</p>' : (blocks.length && canEdit ? '<p class="faint" style="margin:10px 0 0;font-size:13px">Drag a block up or down to change its time (press and hold on a phone). Tap it to edit.</p>' : '')) + '</section>';
 }
 
 /* ---- sheets: the block editor and the "move a deadline set by others?" check ---- */
@@ -1230,6 +1250,7 @@ function vXs(){
 function openX(){ xFrom = document.activeElement; xsheetEl.hidden = false; xsheetEl.innerHTML = vXs(); document.documentElement.style.overflow = 'hidden'; const p = xsheetEl.querySelector('.f-panel'); if(p) p.focus({preventScroll:true}); }
 function closeX(){
   if(!S.xs) return;
+  edFlush();
   S.xs = null; xsheetEl.hidden = true; xsheetEl.innerHTML = ''; document.documentElement.style.overflow = (S.modal || S.fsheet) ? 'hidden' : '';
   if(xFrom && document.contains(xFrom) && xFrom.focus) xFrom.focus(); xFrom = null;
 }
@@ -1243,7 +1264,7 @@ function xsPaint(){
 function openBlock(id, taskId){
   const d = S.cal.date, b = id && S.planner_blocks.find(x => x.id === id), mine = S.planner_blocks.filter(x => x.day === d);
   const nowM = Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 15) * 15, last = mine.length ? Math.max.apply(null, mine.map(x => MIN(x.startTime) + x.minutes)) : 0;
-  S.xs = {kind:'block', id:id || '', day:d, task:b ? b.taskId : (taskId || ''), sub:b && b.subtaskIndex != null ? String(b.subtaskIndex) : '', start:b ? b.startTime : HHMM(Math.min(Math.max(540, nowM, last), 23 * 60)), minutes:b ? b.minutes : 60};
+  S.xs = {kind:'block', id:id || '', day:d, task:b ? b.taskId : (taskId || ''), sub:b && b.subtaskIndex != null ? String(b.subtaskIndex) : '', start:b ? b.startTime : HHMM(Math.min(Math.max(540, d === today() ? nowM : 0, last), 23 * 60)), minutes:b ? b.minutes : 60};
   openX();
 }
 function moveDeadline(id, day){
@@ -1346,6 +1367,55 @@ function noteHtml(body, tick){
     return l.trim() ? '<p>' + h(l) + '</p>' : '<div class="nsp"></div>';
   }).join('');
 }
+const edHtml = body => String(body || '').split('\n').map(l => {
+  let m;
+  const t = x => h(x) || '<br>';
+  if((m = /^##\s(.*)$/.exec(l))) return '<div class="l-h2">' + t(m[1]) + '</div>';
+  if((m = /^#\s(.*)$/.exec(l))) return '<div class="l-h1">' + t(m[1]) + '</div>';
+  if((m = /^\[([ xX])\]\s?(.*)$/.exec(l))) return '<div class="l-todo' + (m[1] !== ' ' ? ' on' : '') + '">' + t(m[2]) + '</div>';
+  if((m = /^-\s(.*)$/.exec(l))) return '<div class="l-ul">' + t(m[1]) + '</div>';
+  return '<div>' + t(l) + '</div>';
+}).join('');
+const edBox = (id, kind, body, ph) => '<div class="ned' + (String(body || '').trim() ? '' : ' empty') + '" id="' + id + '" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Note text" data-ed="' + kind + '" data-ph="' + h(ph || '') + '">' + edHtml(body) + '</div>';
+const edType = el => el.classList.contains('l-h1') ? 'h1' : el.classList.contains('l-h2') ? 'h2' : el.classList.contains('l-ul') ? 'ul' : el.classList.contains('l-todo') ? 'todo' : 'p';
+function edText(ed){
+  const out = [];
+  [].forEach.call(ed.childNodes, n => {
+    if(n.nodeName !== 'DIV'){ out.push(n.textContent); return; }
+    const t = n.textContent.replace(/\u200b/g, ''), ty = edType(n);
+    out.push((ty === 'h1' ? '# ' : ty === 'h2' ? '## ' : ty === 'ul' ? '- ' : ty === 'todo' ? (n.classList.contains('on') ? '[x] ' : '[ ] ') : '') + t);
+  });
+  return out.join('\n');
+}
+function edNorm(ed){
+  [].slice.call(ed.childNodes).forEach(n => { if(n.nodeType === 3 || n.nodeName === 'BR'){ const d = document.createElement('div'); ed.insertBefore(d, n); d.appendChild(n); } });
+  if(!ed.firstChild) ed.innerHTML = '<div><br></div>';
+}
+let edLast = null, edT = 0, edPend = null;
+function edBlock(ed){
+  const sel = window.getSelection(); let n = sel && sel.rangeCount ? sel.anchorNode : null;
+  if(n && ed.contains(n)){ if(n === ed) return ed.firstChild; while(n.parentNode !== ed) n = n.parentNode; return n; }
+  return edLast && edLast.ed === ed && ed.contains(edLast.block) ? edLast.block : ed.lastChild;
+}
+function edFlush(){ clearTimeout(edT); if(edPend){ const p = edPend; edPend = null; write('notes/' + p.id, 'update', {body:p.text}); } }
+function edSync(ed){
+  const text = edText(ed);
+  ed.classList.toggle('empty', !text.trim() && ed.childNodes.length <= 1);
+  if(ed.dataset.ed === 'cap') S.nn.text = text;
+  else if(S.xs && S.xs.kind === 'note'){ edPend = {id:S.xs.id, text:text.slice(0, 20000)}; clearTimeout(edT); edT = setTimeout(edFlush, 600); }
+}
+document.addEventListener('selectionchange', () => { const ed = document.activeElement; if(ed && ed.classList && ed.classList.contains('ned')){ const b = edBlock(ed); if(b) edLast = {ed:ed, block:b}; } });
+document.addEventListener('mousedown', e => { if(e.target.closest('.ntool button')) e.preventDefault(); });
+document.addEventListener('input', e => { const ed = e.target.closest && e.target.closest('.ned'); if(ed){ edNorm(ed); edSync(ed); } });
+document.addEventListener('focusout', e => { if(e.target.classList && e.target.classList.contains('ned') && e.target.dataset.ed === 'note') edFlush(); });
+document.addEventListener('paste', e => { const ed = e.target.closest && e.target.closest('.ned'); if(!ed) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
+document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.ned .l-todo'); if(l && e.clientX - l.getBoundingClientRect().left < 32){ l.classList.toggle('on'); edSync(l.parentNode); } });
+document.addEventListener('keydown', e => {
+  const ed = e.target.closest && e.target.closest('.ned'); if(!ed || e.key !== 'Enter' || e.isComposing) return;
+  const blk = edBlock(ed), ty = edType(blk);
+  if(!blk.textContent.replace(/\u200b/g, '').trim() && (ty === 'ul' || ty === 'todo')){ e.preventDefault(); blk.className = ''; edSync(ed); return; }
+  requestAnimationFrame(() => { const nb = edBlock(ed); if(nb && nb !== blk){ if(ty === 'h1' || ty === 'h2') nb.className = ''; else if(ty === 'todo') nb.classList.remove('on'); edSync(ed); } });
+});
 const fmtBar = tid => '<div class="ntool" role="group" aria-label="Format">' + [['h1', 'Heading', 'H'], ['h2', 'Subheading', 'h'], ['ul', 'Bullet', '•'], ['todo', 'Checkbox', '☐']].map(f => '<button type="button" data-act="nFmt" data-f="' + f[0] + '" data-t="' + tid + '" aria-label="' + f[1] + '" title="' + f[1] + '" class="f-' + f[0] + '">' + f[2] + '</button>').join('') + '</div>';
 const catOpts = (scope, cur) => '<option value=""' + (cur ? '' : ' selected') + '>General</option>' + S.projects.filter(p => p.area === scope && !p.archived).map(p => '<option value="' + h(p.name) + '"' + (p.name === cur ? ' selected' : '') + '>' + h(p.name) + '</option>').join('');
 const scopePick = (scope, cat, t, bind) => '<div class="nscope">' + seg([['', 'No category'], ['work', 'Company'], ['personal', 'Personal']], scope, 'nScope', {label:'File under', fast:true, attr:' data-t="' + t + '"'}) + (scope ? '<select aria-label="Category" ' + bind + '>' + catOpts(scope, cat) + '</select>' : '') + '</div>';
@@ -1362,8 +1432,8 @@ function vNotes(){
   if(S.notesOk === false) return '<div class="page-h"><div><h1>Notes</h1></div></div><section class="card"><h2>One-time setup needed</h2><p class="muted" style="margin-top:8px;max-width:60ch">Smart Notes needs a small addition to your database. Run supabase/updates/2026-12-09_03_smart_notes.sql in the Supabase SQL Editor, then reload this page.</p></section>';
   if(!ready() || S.notesOk == null) return '<div class="page-h"><div><h1>Notes</h1></div></div>' + skeleton();
   const v = S.nv, pend = pendingItems(), waiting = S.notes.filter(n => n.status === 'inbox').length;
-  const cap = '<section class="card ncap"><label class="sr" for="n-new">New note</label>' + fmtBar('n-new') + '<textarea id="n-new" data-bind="nn.text" rows="3" placeholder="Jot anything. Type, or tap the mic on your keyboard to dictate.">' + h(S.nn.text) + '</textarea>' +
-    scopePick(S.nn.scope, S.nn.cat, 'cap', 'data-bind="nn.cat"') + '<div class="ncap-f"><button class="chipb" data-act="nPlain" aria-pressed="' + (!!S.nn.plain) + '" title="Keep it as a note, never sort it into tasks">Just a note</button><button class="btn btn-primary" data-act="nSave">Save note</button></div></section>';
+  const cap = '<section class="card ncap">' + fmtBar('ned-cap') + edBox('ned-cap', 'cap', S.nn.text, 'Jot anything. Type, or tap the mic on your keyboard to dictate.') +
+    scopePick(S.nn.scope, S.nn.cat, 'cap', 'data-bind="nn.cat"') + '<div class="ncap-f"><button class="chipb" data-act="nPlain" aria-pressed="' + (!!S.nn.plain) + '" title="Your assistant will not turn this note into tasks">Just a note</button><button class="btn btn-primary" data-act="nSave">Save note</button></div></section>';
   const tabs = seg([['review', 'Review' + (pend.length ? ' · ' + pend.length : '')], ['all', 'All notes']], v.tab, 'nTab', {label:'Notes view', fast:true});
   let body;
   if(v.tab === 'review'){
@@ -1390,8 +1460,8 @@ function vNoteSheet(x){
     return '<div class="nitem done"><div class="nit"><span class="nk">' + (i.kind === 'todo' ? 'To-Do' : 'Task') + '</span><b>' + h(i.title) + '</b></div><div class="nmeta">' + (i.state === 'approved' ? 'Added' + (t ? ' · <button class="was" data-act="nGoTask" data-id="' + t.id + '">open task</button>' : '') : 'Skipped') + '</div></div>';
   }).join('');
   return '<div class="m-back" data-act="xsClose"></div><div class="f-panel tall" role="dialog" aria-modal="true" aria-label="Note"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><span class="nst ns-' + n.status + '" style="flex:1">' + NSTAT[n.status] + ' · ' + fmt((n.createdAt || '').slice(0, 10) || today(), 'short') + '</span><button class="icon-btn" data-act="xsClose" aria-label="Close">' + ICON.x + '</button></div>' +
-    '<div class="m-body">' + (x.edit ? fmtBar('xs-nbody') + '<label class="sr" for="xs-nbody">Note</label><textarea id="xs-nbody" class="nbody" data-xs="nbody" rows="9">' + h(n.body) + '</textarea>' + scopePick(n.scope, n.category, 'note', 'data-xs="ncat"') : '<div class="nview">' + noteHtml(n.body, true) + '</div>' + (n.scope ? '<div class="faint" style="font-size:13px">' + AREAS[n.scope] + (n.category ? ' › ' + h(n.category) : '') + '</div>' : '')) + '' + (its ? '<h3 class="faint" style="margin:6px 0 0;font-size:14px">Proposals</h3>' + its : '') + '</div>' +
-    '<div class="f-foot"><button class="btn btn-quiet" data-act="nDel">Delete</button><button class="btn" data-act="nEditBody">' + (x.edit ? 'Done' : 'Edit text') + '</button>' + (n.status === 'note' ? '<button class="btn" data-act="nSortAgain">Ask to sort</button>' : n.status === 'inbox' ? '<button class="btn" data-act="nPlainNote">Keep as plain note</button>' : '<button class="btn" data-act="nSortAgain">Sort again</button>') + '</div></div>';
+    '<div class="m-body">' + (x.edit ? fmtBar('ned-note') + edBox('ned-note', 'note', n.body, 'Write here') + scopePick(n.scope, n.category, 'note', 'data-xs="ncat"') : '<div class="nview">' + noteHtml(n.body, true) + '</div>' + (n.scope ? '<div class="faint" style="font-size:13px">' + AREAS[n.scope] + (n.category ? ' › ' + h(n.category) : '') + '</div>' : '')) + '' + (its ? '<h3 class="faint" style="margin:6px 0 0;font-size:14px">Proposals</h3>' + its : '') + '</div>' +
+    '<div class="f-foot"><button class="btn btn-quiet" data-act="nDel">Delete</button><button class="btn" data-act="nEditBody">' + (x.edit ? 'Done' : 'Edit text') + '</button>' + (n.status === 'note' ? '<button class="btn" data-act="nSortAgain">Ask to sort</button>' : n.status === 'inbox' ? '<button class="btn" data-act="nPlainNote" title="Your assistant will not turn this note into tasks">Don’t sort</button>' : '<button class="btn" data-act="nSortAgain">Sort again</button>') + '</div></div>';
 }
 function vItemSheet(x){
   const isT = x.k === 'task', projs = S.projects.filter(p => p.area === x.area && !p.archived), known = !x.category || projs.some(p => p.name.toLowerCase() === x.category.toLowerCase());
@@ -1431,13 +1501,13 @@ function noteEdit(nid, iid){
 }
 /* ---------- shell ---------- */
 const NAV = [['dash', ICON.dash, 'Dashboard'], ['todo', ICON.todo, 'To-Do'], ['calendar', ICON.cal, 'Calendar'], ['notes', ICON.note, 'Notes'], ['work', ICON.work, 'Company'], ['personal', ICON.personal, 'Personal'], ['new', ICON.plus, 'New Task'], ['settings', ICON.gear, 'Settings']];
-const TAB_ORDER = ['dash', 'todo', 'new', 'work', 'personal'];
+const TAB_ORDER = ['dash', 'todo', 'new', 'calendar', 'notes'];
 function shell(){
   const nav = k => NAV.find(n => n[0] === k);
   return '<div class="app" id="shell"><aside class="rail"><div class="brand">' + ICON.gem + 'Progress<br>Dashboard</div>' +
     NAV.map(n => '<button class="nav" data-act="go" data-v="' + n[0] + '" data-nav="' + n[0] + '">' + n[1] + '<span>' + n[2] + '</span>' + (n[0] === 'work' || n[0] === 'personal' || n[0] === 'todo' || n[0] === 'notes' ? '<span class="cnt" data-cnt="' + n[0] + '"></span>' : '') + '</button>').join('') +
     '<div class="sp"></div><button class="look-btn" data-act="togglePop" aria-haspopup="dialog"><i></i>Appearance</button><div class="who">' + h(S.user && S.user.email || '') + '</div></aside>' +
-    '<main><header class="mtop"><div class="brand" style="padding:0">' + ICON.gem + 'Progress Dashboard</div><div class="row" style="gap:2px"><button class="icon-btn" data-act="go" data-v="notes" aria-label="Notes">' + ICON.note + '</button><button class="icon-btn" data-act="go" data-v="calendar" aria-label="Calendar">' + ICON.cal + '</button><button class="icon-btn" data-act="togglePop" aria-label="Appearance"><i class="swd"></i></button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">' + ICON.gear + '</button></div></header><div id="view"></div></main></div>' +
+    '<main><header class="mtop"><div class="brand" style="padding:0">' + ICON.gem + 'Progress Dashboard</div><div class="row" style="gap:2px"><button class="icon-btn" data-act="go" data-v="work" data-nav="work" aria-label="Company">' + ICON.work + '</button><button class="icon-btn" data-act="go" data-v="personal" data-nav="personal" aria-label="Personal">' + ICON.personal + '</button><button class="icon-btn" data-act="togglePop" aria-label="Appearance"><i class="swd"></i></button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">' + ICON.gear + '</button></div></header><div id="view"></div></main></div>' +
     '<nav class="tabbar" aria-label="Main">' + TAB_ORDER.map(k => { const n = nav(k); return '<button class="' + (k === 'new' ? 'new' : '') + '" data-act="go" data-v="' + k + '" data-nav="' + k + '" aria-label="' + n[2] + '">' + (k === 'new' ? '<span>' + n[1] + '</span>' : n[1] + n[2]) + '</button>'; }).join('') + '</nav>';
 }
 function navPaint(){
@@ -1592,22 +1662,21 @@ const ACT = {
   nTab(b){ S.nv.tab = b.dataset.v; render(); },
   nPlain(){ S.nn.plain = !S.nn.plain; render(); },
   nSave(){
-    const t = S.nn.text.trim(); if(!t){ const el = document.getElementById('n-new'); if(el) el.focus(); return; }
+    const t = S.nn.text.trim(); if(!t){ const el = document.getElementById('ned-cap'); if(el) el.focus(); return; }
     if(!S.user){ toast('Sign in to save changes.'); return; }
     write('notes/' + newId(), 'set', {body:t.slice(0, 20000), status:S.nn.plain ? 'note' : 'inbox', items:[], createdAt:nowIso(), scope:S.nn.scope, category:S.nn.scope ? S.nn.cat : ''});
     S.nn.text = ''; render(); toast(S.nn.plain ? 'Note saved' : 'Saved. It will be sorted when you ask your assistant.');
   },
   nOpen(b){ S.xs = {kind:'note', id:b.dataset.n, edit:false}; openX(); },
-  nEditBody(){ S.xs.edit = !S.xs.edit; xsPaint(); if(S.xs.edit){ const t = document.getElementById('xs-nbody'); if(t) t.focus(); } },
+  nEditBody(){ S.xs.edit = !S.xs.edit; xsPaint(); if(S.xs.edit){ const t = document.getElementById('ned-note'); if(t) t.focus(); } },
   nTick(b){ const n = S.notes.find(y => y.id === S.xs.id); if(!n) return; const ls = n.body.split('\n'), i = +b.dataset.l; ls[i] = /^\[ \]/.test(ls[i]) ? ls[i].replace('[ ]', '[x]') : ls[i].replace(/^\[[xX]\]/, '[ ]'); write('notes/' + n.id, 'update', {body:ls.join('\n')}); xsPaint(); },
   nFmt(b){
-    const t = document.getElementById(b.dataset.t); if(!t) return;
-    const P = {h1:'# ', h2:'## ', ul:'- ', todo:'[ ] '}, v = t.value, pos = t.selectionStart || 0, ls = v.lastIndexOf('\n', pos - 1) + 1, le = v.indexOf('\n', pos), end = le < 0 ? v.length : le;
-    const line = v.slice(ls, end), m = /^(#{1,2} |- |\[[ xX]\] )/.exec(line), cur = m ? m[1] : '', want = P[b.dataset.f];
-    const nl = (cur === want ? '' : want) + line.slice(cur.length);
-    t.value = v.slice(0, ls) + nl + v.slice(end);
-    const np = ls + nl.length; t.focus(); t.setSelectionRange(np, np);
-    t.dispatchEvent(new Event('input', {bubbles:true})); t.dispatchEvent(new Event('change', {bubbles:true}));
+    const ed = document.getElementById(b.dataset.t); if(!ed) return;
+    edNorm(ed); const blk = edBlock(ed); if(!blk) return;
+    const want = b.dataset.f, cur = edType(blk);
+    blk.classList.remove('l-h1', 'l-h2', 'l-ul', 'l-todo', 'on');
+    if(cur !== want) blk.classList.add('l-' + want);
+    ed.focus(); edSync(ed);
   },
   nScope(b){
     const sgt = (b.closest('.seg') || {dataset:{}}).dataset.t;
