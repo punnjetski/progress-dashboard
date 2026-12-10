@@ -34,6 +34,7 @@ const T = {
   external_events: [], planner_blocks: [], deadline_moves: [{id: 'm1', user_id: 'u1', task_id: 't2', from_due: '2026-11-01', to_due: '2026-11-03', moved_at: '2026-11-01T03:00:00Z', moved_by: 'app'}],
   checkins: [{user_id: 'u1', date: '2026-11-02', body: 2, mind: 2, mode: 'relax', note: '', wrap: ''}, {user_id: 'u2', date: '2026-11-02', body: 5, mind: 5, mode: 'push', note: 'u2', wrap: ''}]
 };
+const OPS = [];
 function from(t){
   let op = 'select', payload, fl = [], rng, ord;
   const api = {
@@ -43,6 +44,7 @@ function from(t){
   };
   const match = r => fl.every(([k, v]) => r[k] === v);
   function run(){
+    OPS.push(op + ':' + t);
     if(op === 'select'){ let o = T[t].filter(match); if(ord) o = o.slice().sort((a, b) => String(a[ord]).localeCompare(String(b[ord]))); if(rng) o = o.slice(rng[0], rng[1] + 1); return {data: JSON.parse(JSON.stringify(o)), error: null}; }
     if(op === 'insert'){ T[t].push(payload); return {error: null}; }
     if(op === 'delete'){ T[t] = T[t].filter(r => !match(r)); return {error: null}; }
@@ -50,8 +52,23 @@ function from(t){
   }
   return api;
 }
-const db = {from};
-const deps = {db, tz: 'Asia/Bangkok', now: () => new Date('2026-11-02T05:00:00Z')};
+// planner_apply as the database runs it: check what the caller read, then change everything or nothing
+const db = {from, rpc(name, a){ return Promise.resolve().then(() => {
+  OPS.push('rpc:' + name);
+  if(name !== 'planner_apply' || T.__noRpc) return {error: {message: 'Could not find the function public.' + name + ' in the schema cache'}};
+  if(T.__rpcFail) return {error: {message: T.__rpcFail}};
+  const cur = T.planner_blocks.filter(b => b.user_id === a.p_user && b.day === a.p_day);
+  if(a.p_expected.length !== cur.length || !a.p_expected.every(e => cur.some(c => c.id === e.id && (e.updated_at == null || e.updated_at === c.updated_at)))) return {error: {message: 'planner_changed'}};
+  let next = T.planner_blocks.filter(b => !(b.user_id === a.p_user && b.day === a.p_day && a.p_delete.includes(b.id)));
+  for(const r of a.p_upsert){
+    if(r.minutes < 5 || r.minutes > 720) return {error: {message: 'check constraint violated'}};
+    const i = next.findIndex(b => b.id === r.id);
+    if(i >= 0) next[i] = Object.assign({}, next[i], r, {updated_at: 'U' + OPS.length}); else next.push(Object.assign({updated_at: 'U' + OPS.length}, r, {user_id: a.p_user, day: a.p_day}));
+  }
+  T.planner_blocks = next; return {error: null};
+}); }};
+let NOW = new Date('2026-11-02T05:00:00Z');
+const deps = {db, tz: 'Asia/Bangkok', now: () => NOW};
 
 let n = 0, bad = 0;
 const ok = (cond, msg, extra) => { n++; if(!cond){ bad++; console.log('FAIL:', msg, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : ''); } };
@@ -70,7 +87,7 @@ ok(r.status === 200 && r.json.result.protocolVersion === '2025-03-26' && r.json.
 r = await post({jsonrpc: '2.0', method: 'notifications/initialized'}, TOKENS.rw); ok(r.status === 202, 'notification returns 202', r);
 r = await post({jsonrpc: '2.0', id: 2, method: 'tools/list'}, TOKENS.rw);
 const names = r.json.result.tools.map(t => t.name);
-ok(names.length === 32 && ['delete_task', 'save_checkin', 'restore_task', 'list_todos', 'add_todo', 'update_todo'].every(n => names.includes(n)), 'tool list has 32', names);
+ok(names.length === 35 && ['delete_task', 'save_checkin', 'restore_task', 'list_todos', 'add_todo', 'update_todo', 'get_planner', 'set_planner', 'edit_planner_block', 'edit_subtask', 'gateway_info'].every(n => names.includes(n)), 'tool list has 35', names);
 ok(r.json.result.tools.find(t => t.name === 'delete_task').annotations.destructiveHint === true && r.json.result.tools.find(t => t.name === 'update_task').annotations.destructiveHint === false, 'only delete_task is flagged destructive');
 ok(r.json.result.tools.every(t => t.inputSchema.type === 'object' && t.annotations), 'schemas and annotations present');
 ok(r.json.result.tools.find(t => t.name === 'list_tasks').annotations.readOnlyHint === true && r.json.result.tools.find(t => t.name === 'add_task').annotations.readOnlyHint === false, 'readOnlyHint set correctly');
@@ -264,25 +281,193 @@ c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', ev
   {id: 'g2', title: 'Holiday', date: '2026-11-05', end_date: '2026-11-06', all_day: true}]});
 ok(c.data.ok && c.data.added === 2 && T.external_events.length === 2 && T.external_events[0].start_time === '09:00', 'sync adds appointments', c.data);
 c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: [{id: 'g1', title: 'Factory meeting (moved)', date: '2026-11-03', start_time: '13:00', end_time: '14:00'}]});
-ok(c.data.updated === 1 && c.data.removed === 1 && T.external_events.length === 1 && T.external_events[0].title === 'Factory meeting (moved)', 'sync updates by id and removes vanished ones', c.data);
+ok(c.data.updated === 1 && c.data.removed === 0 && c.data.not_removed.length === 1 && c.data.not_removed[0].title === 'Holiday' && T.external_events.length === 2 && /complete: true/.test(c.data.note), 'sync without complete: true removes nothing and says what it kept', c.data);
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', complete: true, events: [{id: 'g1', title: 'Factory meeting (moved)', date: '2026-11-03', start_time: '13:00', end_time: '14:00'}]});
+ok(c.data.updated === 1 && c.data.removed === 1 && T.external_events.length === 1 && T.external_events[0].title === 'Factory meeting (moved)', 'sync with complete: true updates by id and removes vanished ones', c.data);
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', complete: true, events: []}); ok(c.err && /allow_empty/.test(c.data) && T.external_events.length === 1, 'an empty complete list is refused (usually a failed read)', c.data);
 c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: [{id: 'g1', title: 'x', date: '2026-11-03', start_time: '25:00'}]}); ok(c.err && /HH:MM/.test(c.data), 'bad time rejected');
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: [{id: 'g9', title: 'Far away', date: '2026-12-25', start_time: '09:00'}]}); ok(c.err && /outside the window/.test(c.data) && T.external_events.length === 1, 'an event outside the window is refused');
 c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', events: []}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'read-only token cannot sync');
 c = await call('list_calendar_events', {from: '2026-11-02', to: '2026-11-08'}, TOKENS.ro); ok(c.data.count === 1 && c.data.events[0].start_time === '13:00', 'list appointments');
 c = await call('update_task', {id: 't1', deadline_type: 'others'}); ok(c.data.ok && T.tasks.find(t => t.id === 't1').deadline_kind === 'others' && c.data.task.deadline_type === 'others', 'deadline_type can be set to others', c.data);
 c = await call('update_task', {id: 't1', deadline_type: 'whoever'}); ok(c.err && /own or others/.test(c.data), 'bad deadline_type rejected');
+{ // a deadline set by others is not moved without the owner's go-ahead; the original stays on record
+  const t = T.tasks.find(x => x.id === 't1'); t.original_due = '2026-11-13';
+  c = await call('update_task', {id: 't1', due: '2026-11-30'});
+  ok(c.data.ok === false && c.data.saved === false && c.data.reason === 'deadline_set_by_others' && c.data.deadline.original === '2026-11-13' && c.data.deadline.would_become === '2026-11-30' && t.due === '2026-11-20', 'others deadline: move refused until the owner agrees, original date shown', c.data);
+  c = await call('update_task', {id: 't1', due: '2026-11-30', priority: 'High'}); ok(c.data.ok === false && t.priority === 2, 'others deadline: nothing else in the same call is saved either');
+  c = await call('update_task', {id: 't1', due: '2026-11-20'}); ok(c.data.ok === true, 'others deadline: the same date is not a move');
+  c = await call('update_task', {id: 't1', due: '2026-11-30', confirm_deadline_move: true}); ok(c.data.ok && t.due === '2026-11-30' && c.data.task.deadline_moved.original === '2026-11-13' && c.data.task.deadline_moved.now === '2026-11-30', 'others deadline: moves after confirm_deadline_move, shows was/now', c.data);
+  c = await call('update_task', {id: 't2', due: '2026-11-04'}); ok(c.data.ok, 'an own deadline moves freely');
+  t.due = '2026-11-20';
+}
 c = await call('deadline_load', {from: '2026-11-02', to: '2026-11-06'}, TOKENS.ro); ok(c.data.days.length === 5 && c.data.days[1].busy_minutes === 60 && c.data.days.every(d => typeof d.tasks_due === 'number'), 'deadline_load covers the range with busy minutes', c.data.days);
 c = await call('deadline_history', {days: 365}, TOKENS.ro); ok(c.data.moves.length === 1 && c.data.moves[0].title && c.data.times_moved_per_task[0].times_moved === 1, 'deadline_history lists moves', c.data);
+
+// ---- planner: read, propose (preview), save, read back ----
+const plannerOps = () => OPS.filter(o => /planner_blocks|rpc/.test(o));
+c = await call('get_planner', {day: '2026-11-03'}, TOKENS.ro);
+ok(c.data.blocks.length === 0 && typeof c.data.version === 'string' && c.data.appointments.length === 1 && c.data.can_plan === true, 'get_planner: empty day, version, appointments', c.data);
+const v0 = c.data.version;
+let mark = OPS.length;
+c = await call('set_planner', {day: '2026-11-03', preview: true, blocks: [{task_id: 't1', start_time: '09:00', minutes: 60}, {task_id: 't1', subtask_index: 1, start_time: '13:00', minutes: 30}]});
+ok(c.data.ok && c.data.preview && c.data.saved === false && c.data.conflicts.length === 1 && c.data.conflicts[0].appointment === 'Factory meeting (moved)' && c.data.conflicts[0].appointment_time === '13:00-14:00' && T.planner_blocks.length === 0 && !OPS.slice(mark).some(o => /planner_blocks|rpc/.test(o) && !/^select/.test(o)), 'preview reports the overlap BEFORE anything is saved, writes nothing', c.data);
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '09:00', minutes: 60}, {task_id: 't1', subtask_index: 1, start_time: '13:00', minutes: 30}]});
+ok(c.data.ok === false && c.data.reason === 'overlaps_appointment' && c.data.conflicts.length === 1 && T.planner_blocks.length === 0, 'an overlap is not saved until the owner accepts it', c.data);
 c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '09:00', minutes: 60}, {task_id: 't1', subtask_index: 1, start_time: '15:00', minutes: 30}]});
-ok(c.data.ok && c.data.blocks === 2 && c.data.planned_minutes === 90 && T.planner_blocks.length === 2 && c.data.warnings.length === 0, 'set_planner writes blocks that avoid the 13:00 meeting', c.data);
-c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '13:00', minutes: 60}]});
-ok(c.data.ok && T.planner_blocks.length === 1 && c.data.warnings.length === 1 && /Factory meeting/.test(c.data.warnings[0]), 'set_planner replaces the day and warns about an overlapping appointment', c.data);
-c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}, {task_id: 't2', start_time: '10:30', minutes: 30}]}); ok(c.err && /overlap/.test(c.data), 'overlapping blocks rejected');
+ok(c.data.ok && c.data.saved && c.data.blocks === 2 && c.data.planned_minutes === 90 && T.planner_blocks.length === 2 && c.data.warnings.length === 0 && c.data.blocks_now.length === 2 && c.data.blocks_now[0].end_time === '10:00' && c.data.blocks_now[0].by === 'codex', 'set_planner writes blocks that avoid the 13:00 meeting and reads them back', c.data);
+const day3 = () => T.planner_blocks.filter(b => b.day === '2026-11-03');
+ok(plannerOps().filter(o => !/^select/.test(o)).join() === 'rpc:planner_apply', 'the day is written by one planner_apply call, never row by row', plannerOps());
+T.planner_blocks.forEach(b => { b.updated_at = 'U0'; });
+c = await call('get_planner', {day: '2026-11-03'}); const v1 = c.data.version; ok(v1 !== v0 && c.data.planned_minutes === 90 && c.data.blocks.length === 2, 'get_planner: version changes with the plan', c.data);
+const before3 = JSON.stringify(day3());
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}]}); ok(c.data.ok === false && c.data.reason === 'needs_base_version' && JSON.stringify(day3()) === before3, 'a day that has blocks cannot be replaced without base_version', c.data);
+c = await call('set_planner', {day: '2026-11-03', base_version: 'stale', blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}]}); ok(c.data.ok === false && c.data.reason === 'planner_changed' && JSON.stringify(day3()) === before3, 'a stale base_version saves nothing', c.data);
+c = await call('set_planner', {day: '2026-11-03', base_version: v1, blocks: [{task_id: 't1', start_time: '13:00', minutes: 60}]}); ok(c.data.ok === false && c.data.reason === 'overlaps_appointment' && JSON.stringify(day3()) === before3, 'replacing a day: the overlap is refused and the old plan survives', c.data);
+{ // all or nothing: the database fails halfway, or the day changed between read and write
+  T.__rpcFail = 'boom internal detail'; c = await call('set_planner', {day: '2026-11-03', base_version: v1, blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}]});
+  ok(c.err && !/boom/.test(c.data) && JSON.stringify(day3()) === before3, 'a database failure leaves the old plan exactly as it was, without leaking details', c.data);
+  T.__rpcFail = 'planner_changed'; c = await call('set_planner', {day: '2026-11-03', base_version: v1, blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}]});
+  ok(c.data.ok === false && c.data.reason === 'planner_changed' && JSON.stringify(day3()) === before3, 'a change between read and write is detected by the database', c.data);
+  T.__rpcFail = null; T.__noRpc = true; c = await call('set_planner', {day: '2026-11-03', base_version: v1, blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}]});
+  ok(c.err && /planner_safety\.sql/.test(c.data) && JSON.stringify(day3()) === before3, 'update not run yet: plain message, nothing changed, no row-by-row fallback', c.data);
+  T.__noRpc = false;
+}
+c = await call('set_planner', {day: '2026-11-03', base_version: v1, blocks: [{task_id: 't1', start_time: '13:00', minutes: 60}], accept_overlaps: true});
+ok(c.data.ok && c.data.saved && c.data.warnings.length === 1 && /Factory meeting/.test(c.data.warnings[0]) && day3().length === 1, 'set_planner replaces the day; an overlap the owner accepted is saved with a warning', c.data);
+{ // a block that stands for the meeting is the same time, not extra
+  const ev = T.external_events[0].id; c = await call('get_planner', {day: '2026-11-03'});
+  c = await call('set_planner', {day: '2026-11-03', base_version: c.data.version, blocks: [{task_id: 't1', start_time: '13:00', minutes: 60, event_id: ev}, {task_id: 't2', start_time: '09:00', minutes: 45}]});
+  ok(c.data.ok && c.data.saved && c.data.conflicts.length === 0 && c.data.planned_minutes === 45 && c.data.linked_to_appointments_minutes === 60 && day3().find(b => b.event_id === ev), 'a block linked to its appointment is no overlap and not counted as extra time', c.data);
+  c = await call('get_planner', {day: '2026-11-03'}); ok(c.data.conflicts.length === 0 && c.data.planned_minutes === 45 && c.data.blocks.some(b => b.linked_appointment_id === ev), 'get_planner agrees: no conflict, 45 min planned', c.data);
+  c = await call('set_planner', {day: '2026-11-03', base_version: c.data.version, blocks: [{task_id: 't1', start_time: '16:00', minutes: 30, event_id: ev}]}); ok(c.err && /not during it/.test(c.data), 'a link to an appointment the block is not during is refused', c.data);
+}
+c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 't1', start_time: '10:00', minutes: 60}, {task_id: 't2', start_time: '10:30', minutes: 30}], base_version: (await call('get_planner', {day: '2026-11-03'})).data.version}); ok(c.err && /overlap/.test(c.data), 'overlapping blocks rejected');
 c = await call('set_planner', {day: '2026-10-01', blocks: []}); ok(c.err && /today or within/.test(c.data), 'cannot plan the past');
-c = await call('set_planner', {day: '2026-11-03', blocks: [{task_id: 'tx', start_time: '10:00', minutes: 30}]}); ok(c.err, 'cannot plan user 2 task');
+c = await call('set_planner', {day: '2026-11-17', blocks: []}); ok(c.err && /today or within the next 14 days/.test(c.data), 'cannot plan more than 14 days ahead');
+c = await call('set_planner', {day: '2026-11-17', blocks: [{task_id: 't2', start_time: '09:00', minutes: 30}]}, TOKENS.rw); ok(c.err, '15 days ahead is refused even with a task');
+c = await call('set_planner', {day: '2026-11-16', blocks: [{task_id: 't2', start_time: '09:00', minutes: 30}]}); ok(c.data.ok && c.data.saved, 'exactly 14 days ahead is allowed', c.data);
+c = await call('set_planner', {day: '2026-11-05', blocks: [{task_id: 'tx', start_time: '10:00', minutes: 30}]}); ok(c.err, 'cannot plan user 2 task');
+c = await call('set_planner', {day: '2026-11-05', blocks: [{task_id: 't2', start_time: '23:30', minutes: 60}]}); ok(c.err && /past midnight/.test(c.data), 'a block cannot run past midnight');
 c = await call('set_planner', {day: '2026-11-03', blocks: []}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'read-only token cannot set planner');
-c = await call('get_planner', {day: '2026-11-03'}, TOKENS.ro); ok(c.data.blocks.length === 0 || c.data.blocks[0].start_time, 'get_planner returns blocks and appointments', c.data);
-T.planner_blocks = ['2026-10-31', '2026-11-01', '2026-11-02'].map((d, i) => ({id: 'pb' + i, user_id: 'u1', day: d, task_id: 't2', subtask_index: null, label: 'Update', start_time: '09:00:00', minutes: 60}));
-c = await call('planner_history', {days: 7}, TOKENS.ro); ok(c.data.days.length === 3 && c.data.stuck_tasks.some(s => s.task_id === 't2' && s.days_in_a_row === 3), 'planner_history finds a task planned 3 days in a row but not done', c.data.stuck_tasks);
+
+// ---- planner: the owner's own blocks, and one block at a time ----
+T.planner_blocks.push({id: 'ob1', user_id: 'u1', day: '2026-11-04', task_id: 't2', subtask_index: null, label: 'Plan next quarter', start_time: '09:00:00', minutes: 60, updated_by: 'app', updated_at: 'W1'});
+c = await call('get_planner', {day: '2026-11-04'}); const v4 = c.data.version; ok(c.data.blocks[0].by === 'app' && c.data.blocks[0].id === 'ob1', 'get_planner shows who placed each block', c.data.blocks);
+c = await call('set_planner', {day: '2026-11-04', base_version: v4, blocks: [{task_id: 't1', start_time: '14:00', minutes: 30}]});
+ok(c.data.ok === false && c.data.reason === 'would_remove_owner_blocks' && c.data.owner_blocks[0].id === 'ob1' && T.planner_blocks.some(b => b.id === 'ob1'), 'set_planner never drops a block the owner placed by accident', c.data);
+c = await call('set_planner', {day: '2026-11-04', base_version: v4, preview: true, blocks: [{task_id: 't1', start_time: '14:00', minutes: 30}]}); ok(c.data.preview && c.data.would_remove_owner_blocks.length === 1, 'preview names the owner block that would go');
+c = await call('set_planner', {day: '2026-11-04', base_version: v4, blocks: [{task_id: 't2', start_time: '09:00', minutes: 60}, {task_id: 't1', start_time: '14:00', minutes: 30}]});
+ok(c.data.ok && c.data.saved && c.data.unchanged === 1 && c.data.new === 1 && T.planner_blocks.find(b => b.id === 'ob1').updated_by === 'app' && T.planner_blocks.filter(b => b.day === '2026-11-04').length === 2, 'repeating the owner block keeps it untouched (same id, still the owner\'s)', c.data);
+c = await call('get_planner', {day: '2026-11-04'});
+c = await call('set_planner', {day: '2026-11-04', base_version: c.data.version, remove_block_ids: ['ob1'], blocks: [{task_id: 't1', start_time: '14:00', minutes: 30}]}); ok(c.data.ok && c.data.saved && !T.planner_blocks.some(b => b.id === 'ob1') && c.data.removed.length === 1, 'the owner block goes only when its id is listed', c.data);
+c = await call('set_planner', {day: '2026-11-04', base_version: 'x', remove_block_ids: ['nope'], blocks: []}); ok(c.err || c.data.reason === 'planner_changed', 'unknown remove id or stale version is refused');
+{ // one block at a time
+  T.planner_blocks.push({id: 'ob2', user_id: 'u1', day: '2026-11-06', task_id: 't2', subtask_index: null, label: 'Plan next quarter', start_time: '09:00:00', minutes: 60, updated_by: 'app', updated_at: 'W2'});
+  const snap = () => JSON.stringify(T.planner_blocks.filter(b => b.day === '2026-11-06'));
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'add', task_id: 't1', start_time: '11:00', minutes: 45, preview: true}); ok(c.data.preview && c.data.saved === false && snap().includes('ob2') && T.planner_blocks.filter(b => b.day === '2026-11-06').length === 1, 'edit_planner_block preview changes nothing');
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'add', task_id: 't1', start_time: '11:00', minutes: 45});
+  const ob2 = () => T.planner_blocks.find(b => b.id === 'ob2');
+  ok(c.data.ok && c.data.saved && c.data.blocks_now.length === 2 && ob2().start_time === '09:00:00' && ob2().updated_by === 'app' && c.data.version, 'add one block: the owner\'s block is not touched', c.data);
+  const mine = T.planner_blocks.find(b => b.day === '2026-11-06' && b.id !== 'ob2').id;
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'move', block_id: mine, start_time: '13:00'}); ok(c.data.ok && T.planner_blocks.find(b => b.id === mine).start_time === '13:00' && ob2().start_time === '09:00:00', 'move one block, the other stays', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'move', block_id: mine, start_time: '09:30'}); ok(c.err && /overlaps the block/.test(c.data) && T.planner_blocks.find(b => b.id === mine).start_time === '13:00', 'moving onto another block is refused');
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'move', block_id: 'ob2', start_time: '10:00', expected_updated_at: 'OLD'}); ok(c.data.ok === false && c.data.reason === 'block_changed' && ob2().start_time === '09:00:00', 'moving a block the owner just changed is refused', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'move', block_id: 'ob2', start_time: '10:00', expected_updated_at: 'W2'}); ok(c.data.ok && ob2().start_time === '10:00', 'move with the right expected_updated_at works', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'remove', block_id: mine}); ok(c.data.ok && !T.planner_blocks.some(b => b.id === mine) && ob2(), 'remove one block, the other stays', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'remove', block_id: 'nope'}); ok(c.err && /No block/.test(c.data), 'unknown block id');
+  c = await call('edit_planner_block', {day: '2026-11-03', action: 'remove', block_id: T.planner_blocks.find(b => b.day === '2026-11-03' && b.event_id).id}); ok(c.data.ok, 'remove the block that stood for the meeting');
+  c = await call('edit_planner_block', {day: '2026-11-03', action: 'add', task_id: 't2', start_time: '13:30', minutes: 20}); ok(c.data.ok === false && c.data.reason === 'overlaps_appointment', 'single add: overlap with an appointment needs the owner\'s OK', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-03', action: 'add', task_id: 't2', start_time: '13:30', minutes: 20, accept_overlaps: true}); ok(c.data.ok && c.data.saved && c.data.warnings.length === 1, 'single add: saved once the owner accepted the overlap', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-03', action: 'add', task_id: 't2', start_time: '13:40', minutes: 10, accept_overlaps: true}); ok(c.err && /overlaps the block/.test(c.data), 'single add: blocks may not overlap each other');
+  c = await call('edit_planner_block', {day: '2026-11-06', action: 'add', task_id: 't1', start_time: '12:00', minutes: 30}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'read-only token cannot edit a block');
+  c = await call('edit_planner_block', {day: '2026-10-01', action: 'add', task_id: 't1', start_time: '12:00', minutes: 30}); ok(c.err && /today or within/.test(c.data), 'single add: past days are history');
+}
+
+// ---- appointments across midnight, and Asia/Bangkok day edges ----
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', complete: true, events: [
+  {id: 'g1', title: 'Factory meeting (moved)', date: '2026-11-03', start_time: '13:00', end_time: '14:00'},
+  {id: 'g3', title: 'Night shift handover', date: '2026-11-03', start_time: '22:00', end_time: '02:00'},
+  {id: 'g4', title: 'Overnight trip', date: '2026-11-07', end_date: '2026-11-08', start_time: '20:00', end_time: '08:00'}]});
+ok(c.data.ok && c.data.total_in_window === 3, 'sync accepts appointments that end after midnight', c.data);
+c = await call('get_planner', {day: '2026-11-04'}); ok(c.data.appointments.some(e => e.title === 'Night shift handover' && e.busy_on_this_day === '00:00-02:00'), 'get_planner: the night appointment also shows on the next day', c.data.appointments);
+c = await call('get_planner', {day: '2026-11-03'}); ok(c.data.appointments.find(e => e.title === 'Night shift handover').busy_on_this_day === '22:00-24:00', 'get_planner: and until midnight on its own day');
+c = await call('deadline_load', {from: '2026-11-03', to: '2026-11-04'}); ok(c.data.days[0].busy_minutes === 60 + 120 && c.data.days[1].busy_minutes === 120, 'deadline_load counts a night appointment on both days (not negative)', c.data.days.map(d => d.busy_minutes));
+c = await call('edit_planner_block', {day: '2026-11-04', action: 'add', task_id: 't2', start_time: '01:00', minutes: 30}); ok(c.data.ok === false && c.data.conflicts[0].appointment === 'Night shift handover', 'a block at 01:00 clashes with last night\'s appointment', c.data);
+c = await call('edit_planner_block', {day: '2026-11-04', action: 'add', task_id: 't2', start_time: '02:00', minutes: 30}); ok(c.data.ok && c.data.saved, 'a block right after it is fine', c.data);
+c = await call('deadline_load', {from: '2026-11-07', to: '2026-11-08'}); ok(c.data.days[0].busy_minutes === 240 && c.data.days[1].busy_minutes === 480, 'a trip over two days: evening of the first, morning of the second', c.data.days.map(d => d.busy_minutes));
+c = await call('list_calendar_events', {from: '2026-11-04', to: '2026-11-04'}); ok(c.data.count === 1 && c.data.events[0].title === 'Night shift handover', 'list_calendar_events finds an appointment that began the day before', c.data);
+c = await call('sync_calendar_events', {from: '2026-11-02', to: '2026-11-08', complete: true, events: [{id: 'g1', title: 'Factory meeting (moved)', date: '2026-11-03', start_time: '13:00', end_time: '14:00'}]}); ok(c.data.removed === 2, 'sync cleans up with complete: true', c.data);
+T.external_events.forEach(e => { e.end_day = e.end_day || null; });
+{ // Bangkok is UTC+7: at 17:30 UTC it is already tomorrow there
+  NOW = new Date('2026-11-02T17:30:00Z');
+  c = await call('get_overview', {}); ok(c.data.today === '2026-11-03', 'at 17:30 UTC it is already 3 November in Bangkok', c.data.today);
+  c = await call('get_planner', {}); ok(c.data.day === '2026-11-03', 'get_planner defaults to the Bangkok day');
+  c = await call('set_planner', {day: '2026-11-02', blocks: []}); ok(c.err && /today or within/.test(c.data), 'the UTC date is already history in Bangkok');
+  c = await call('edit_planner_block', {day: 'today', action: 'add', task_id: 't2', start_time: '19:00', minutes: 30}); ok(c.data.ok && T.planner_blocks.some(b => b.day === '2026-11-03' && b.start_time === '19:00'), '"today" is the Bangkok day');
+  c = await call('set_planner', {day: '2026-11-17', blocks: [{task_id: 't2', start_time: '09:00', minutes: 30}]}); ok(c.data.ok, 'the 14-day horizon counts from the Bangkok day', c.data);
+  T.todos.push({id: 'dz', user_id: 'u1', text: 'Done after midnight in Bangkok', day: '2026-11-03', done: true, done_at: '2026-11-02T18:30:00.000Z', created_at: '2026-11-01T01:00:00Z'});
+  c = await call('list_todos', {}); ok(c.data.done_today.some(x => x.id === 'dz'), 'a to-do ticked at 01:30 Bangkok counts as done today (Bangkok day, not UTC)', c.data.done_today);
+  NOW = new Date('2026-11-02T05:00:00Z');
+  T.todos.splice(T.todos.findIndex(x => x.id === 'dz'), 1);
+  T.planner_blocks = T.planner_blocks.filter(b => b.day !== '2026-11-03' || b.updated_by !== 'codex');
+}
+
+// ---- history: closed now is not the same as finished on the planned day ----
+T.tasks.push({id: 'th', user_id: 'u1', title: 'Closed on Friday', area: 'work', project_id: null, status: 'done', priority: 0, due: null, pct: 100, notes: '', subtasks: [], log: [], focus_date: null, done_date: '2026-11-01', created_at: '2026-10-01T00:00:00Z'},
+  {id: 'ts', user_id: 'u1', title: 'Has subtasks', area: 'work', project_id: null, status: 'doing', priority: 0, due: null, pct: 0, notes: '', subtasks: [{t: 'Alpha', done: true}, {t: 'Beta', done: false}], log: [], focus_date: null, done_date: null, created_at: '2026-10-01T00:00:00Z'});
+T.planner_blocks = [
+  {id: 'h1', user_id: 'u1', day: '2026-10-29', task_id: 'th', subtask_index: null, label: 'Closed on Friday', start_time: '09:00:00', minutes: 60},
+  {id: 'h2', user_id: 'u1', day: '2026-11-01', task_id: 'th', subtask_index: null, label: 'Closed on Friday', start_time: '09:00:00', minutes: 60},
+  {id: 'h3', user_id: 'u1', day: '2026-11-01', task_id: 'ts', subtask_index: 0, label: 'Alpha', start_time: '10:00:00', minutes: 30},
+  {id: 'h4', user_id: 'u1', day: '2026-11-01', task_id: 'ts', subtask_index: 1, label: 'Beta', start_time: '11:00:00', minutes: 30},
+  {id: 'h5', user_id: 'u1', day: '2026-10-31', task_id: 't2', subtask_index: null, label: 'Update', start_time: '09:00:00', minutes: 60},
+  {id: 'h6', user_id: 'u1', day: '2026-11-01', task_id: 't2', subtask_index: null, label: 'Update', start_time: '09:00:00', minutes: 60},
+  {id: 'h7', user_id: 'u1', day: '2026-11-02', task_id: 't2', subtask_index: null, label: 'Update', start_time: '09:00:00', minutes: 60}];
+c = await call('planner_history', {days: 7}, TOKENS.ro);
+const hb = id => c.data.days.flatMap(d => d.blocks).find(b => b.id === id);
+ok(hb('h1').outcome === 'closed later, on 2026-11-01' && hb('h1').task_closed_now === true && hb('h1').finished_by_planned_day === false, 'a task closed after the planned day is closed now but NOT finished on the planned day', hb('h1'));
+ok(hb('h2').outcome === 'closed on the planned day' && hb('h2').finished_by_planned_day === true, 'closed on the planned day', hb('h2'));
+ok(hb('h3').subtask_done_now === true && hb('h3').finished_by_planned_day === null && /not recorded/.test(hb('h3').outcome), 'a subtask has no completion date, so it is not guessed', hb('h3'));
+ok(hb('h4').outcome === 'not done' && hb('h5').outcome === 'still open' && !JSON.stringify(c.data).includes('"outcome":"done"'), 'open work reads as not done', [hb('h4'), hb('h5')]);
+ok(c.data.stuck_tasks.some(s => s.task_id === 't2' && s.days_in_a_row === 3), 'planner_history still finds a task planned 3 days in a row but not done', c.data.stuck_tasks);
+ok(c.data.days.length === 4 && c.data.days[0].date === '2026-11-02', 'history days are newest first', c.data.days.map(d => d.date));
+
+// ---- subtasks: closing a task, editing subtasks, blocks keep pointing at the right one ----
+c = await call('get_task', {id: 'ts'}); ok(c.data.subtasks_open === 1, 'get_task shows how many subtasks are open', c.data);
+c = await call('complete_task', {id: 'ts'}); ok(c.data.ok && /1 subtask is still open: Beta/.test(c.data.warning) && c.data.task.subtasks_open === 1 && /still open/.test(c.data.task.note), 'closing a task says its subtasks are still open', c.data);
+c = await call('list_tasks', {status: 'done', search: 'subtasks'}); ok(c.data.tasks[0].subtasks_open === 1 && c.data.tasks[0].progress_pct === 100 && /still open/.test(c.data.tasks[0].note), 'list_tasks tells a closed task apart from finished subtasks', c.data.tasks[0]);
+c = await call('update_task', {id: 'ts', status: 'doing'}); ok(c.data.ok && !c.data.warning, 'reopening gives no warning');
+{
+  const tsk = T.tasks.find(x => x.id === 'ts'); tsk.subtasks = [{t: 'Alpha', done: false}, {t: 'Beta', done: false}, {t: 'Gamma', done: false}];
+  T.planner_blocks = [
+    {id: 's1', user_id: 'u1', day: '2026-11-03', task_id: 'ts', subtask_index: 1, label: 'Beta', start_time: '09:00:00', minutes: 30, updated_by: 'app'},
+    {id: 's2', user_id: 'u1', day: '2026-11-04', task_id: 'ts', subtask_index: 2, label: 'Gamma', start_time: '09:00:00', minutes: 30, updated_by: 'app'},
+    {id: 's3', user_id: 'u1', day: '2026-10-30', task_id: 'ts', subtask_index: 0, label: 'Alpha', start_time: '09:00:00', minutes: 30, updated_by: 'app'}];
+  const idxOf = id => T.planner_blocks.find(b => b.id === id).subtask_index;
+  c = await call('edit_subtask', {id: 'ts', index: 1, action: 'rename', text: 'Beta v2'}); ok(c.data.ok && tsk.subtasks[1].t === 'Beta v2' && T.planner_blocks.find(b => b.id === 's1').label === 'Beta v2' && c.data.planner_blocks_updated === 1, 'rename: the block follows', c.data);
+  c = await call('edit_subtask', {id: 'ts', index: 2, action: 'move', to_index: 0}); ok(c.data.ok && tsk.subtasks.map(x => x.t).join() === 'Gamma,Alpha,Beta v2' && idxOf('s2') === 0 && idxOf('s3') === 1 && idxOf('s1') === 2, 'reorder: every block now points at the same subtask as before', [tsk.subtasks.map(x => x.t), idxOf('s1'), idxOf('s2'), idxOf('s3')]);
+  c = await call('edit_subtask', {id: 'ts', index: 0, action: 'delete'}); ok(c.data.ok === false && c.data.reason === 'planned_blocks' && tsk.subtasks.length === 3, 'delete is refused while a planned block still points at the subtask', c.data);
+  c = await call('edit_subtask', {id: 'ts', index: 1, action: 'delete'}); ok(c.data.ok && tsk.subtasks.map(x => x.t).join() === 'Gamma,Beta v2' && idxOf('s3') === -1 && idxOf('s1') === 1 && idxOf('s2') === 0, 'delete: later blocks shift down, the past block is marked as a deleted subtask', [tsk.subtasks.map(x => x.t), idxOf('s1'), idxOf('s2'), idxOf('s3')]);
+  c = await call('planner_history', {days: 7}); ok(hb2(c.data, 's3').subtask_removed === true && /deleted afterwards/.test(hb2(c.data, 's3').outcome), 'history says the subtask was deleted instead of guessing', hb2(c.data, 's3'));
+  // the web page can delete or reorder subtasks too and does not know about blocks: the label finds the right one again
+  tsk.subtasks = [{t: 'Beta v2', done: false}, {t: 'Gamma', done: false}];
+  c = await call('get_planner', {day: '2026-11-03'}); ok(c.data.blocks[0].subtask_index === 0 && !c.data.blocks[0].subtask_stale, 'a block still finds its subtask after the web page reordered the list', c.data.blocks);
+  tsk.subtasks = [{t: 'Something else', done: false}, {t: 'Gamma', done: false}];
+  c = await call('get_planner', {day: '2026-11-03'}); ok(c.data.blocks[0].subtask_stale === true, 'if the subtask is gone the block is flagged stale, not silently re-pointed', c.data.blocks);
+  c = await call('edit_subtask', {id: 'ts', index: 9, action: 'rename', text: 'x'}); ok(c.err && /out of range/.test(c.data), 'edit_subtask: index range');
+  c = await call('edit_subtask', {id: 'ts', index: 0, action: 'rename', text: 'x'}, TOKENS.ro); ok(c.err && /read-only/.test(c.data), 'edit_subtask: read-only token blocked');
+}
+function hb2(d, id){ return d.days.flatMap(x => x.blocks).find(b => b.id === id); }
+
+// ---- who am I talking to ----
+c = await call('gateway_info', {}, TOKENS.ro);
+ok(c.data.tool_count === 35 && c.data.tools.length === 35 && c.data.token.can_write === false && c.data.timezone === 'Asia/Bangkok' && c.data.tools.find(t => t.name === 'set_planner').usable_with_this_token === false && c.data.tools.find(t => t.name === 'get_planner').usable_with_this_token === true && c.data.build, 'gateway_info lists every tool and what this token may do', c.data);
+r = await post({jsonrpc: '2.0', id: 2, method: 'tools/list'}, TOKENS.ro);
+ok(['get_planner', 'set_planner', 'planner_history', 'list_calendar_events', 'sync_calendar_events', 'deadline_load', 'deadline_history', 'list_notes', 'add_note', 'propose_note_items', 'add_todo', 'update_todo'].every(n => r.json.result.tools.some(t => t.name === n)), 'tools/list offers the planner, calendar, notes and to-do tools');
+ok(r.json.result.tools.find(t => t.name === 'update_task').description.includes('awaiting') && r.json.result.tools.find(t => t.name === 'update_task').inputSchema.properties.deadline_type && r.json.result.tools.find(t => t.name === 'update_task').inputSchema.properties.confirm_deadline_move, 'update_task is described with awaiting, deadline_type and the others-deadline rule');
+r = await post({jsonrpc: '2.0', id: 1, method: 'initialize', params: {protocolVersion: '2025-03-26'}}, TOKENS.ro);
+ok(r.json.result.serverInfo.version === c.data.build && /preview/.test(r.json.result.instructions) && /base_version/.test(r.json.result.instructions), 'initialize carries the build and the planner flow');
 { const noTable = {from: t => { if(t !== 'planner_blocks') return from(t); const o = {select: () => o, eq: () => o, order: () => o, range: () => o, then: res => res({data: null, error: {message: 'relation "public.planner_blocks" does not exist'}})}; return o; }};
   const rr = await handle(new Request('https://x.test/', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + TOKENS.rw}, body: JSON.stringify({jsonrpc: '2.0', id: 9, method: 'tools/call', params: {name: 'get_planner', arguments: {}}})}), {db: noTable, tz: 'Asia/Bangkok', now: deps.now});
   const txt = await rr.text(); ok(/calendar_planner\.sql/.test(txt) && !/does not exist/.test(txt), 'missing planner table gives a plain message', txt.slice(0, 200)); }
