@@ -491,6 +491,7 @@ button.cevt{width:100%;text-align:left;font:inherit;cursor:pointer}button.pev{te
 .pev .bm{color:var(--ink)}.pev .bt svg{color:var(--acc);vertical-align:-2px}
 .pev.under{border:2px dashed var(--gB);background:color-mix(in srgb,var(--gB) 12%,transparent)}
 .cevt{border:1.5px solid var(--gB);background:var(--surface);color:var(--ink)}.cevt svg{color:var(--acc)}
+.ptl .xs{border-radius:6px;gap:6px}.ptl .xs .bt{font-size:12px;line-height:1.2}.ptl .xs .bm{font-size:11px;line-height:1.2}
 /* Today's Priority mark */
 .pmk{margin-right:4px;font-style:normal;color:var(--acc)}.pbk .pmk{color:#fff}.dstar{margin:0;font-size:10px;line-height:7px}
 .pbuf,.psec{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px}
@@ -1222,6 +1223,7 @@ const evOnDay = (e, d) => e.day <= d && evLast(e) >= d;
 /* the minutes [from, to) the appointment fills on day d, clipped at midnight */
 const evSpan = (e, d) => { if(e.allDay || !e.startTime || !evOnDay(e, d)) return null; const last = evLast(e), s = d === e.day ? MIN(e.startTime) : 0, to = Math.min(d === last ? (e.endTime ? MIN(e.endTime) : MIN(e.startTime) + 60) : 1440, 1440); return to > s ? [s, to] : null; };
 const evTotal = e => (e.endTime ? Math.round((parse(evLast(e)) - parse(e.day)) / 864e5) * 1440 + MIN(e.endTime) - MIN(e.startTime) : 0);
+const PPM = 1.6; /* pixels per minute on every hour grid: 1 hour = 96px, so a 15-minute block keeps its own line */
 const DEFAULT_BLOCK_MIN = 60; /* a block made by dropping a task on the timeline, or with the Block button */
 /* which appointments (not linked to this block) the block overlaps */
 const blockClash = (d, start, mins, eventId) => eventsOn(d).filter(e => { const sp = evSpan(e, d); return sp && e.id !== eventId && start < sp[1] && sp[0] < start + mins; });
@@ -1303,13 +1305,13 @@ function calWeek(){
 
 /* planner blocks and appointments of one day, placed by time. Items that overlap share the width; everything else gets all of it. */
 function timeline(d, lo, hi, ro){
-  const past = d < today(), canEdit = !past && !ro, ppm = 1, blocks = S.planner_blocks.filter(b => b.day === d);
+  const past = d < today(), canEdit = !past && !ro, ppm = PPM, blocks = S.planner_blocks.filter(b => b.day === d);
   const linked = new Set(blocks.filter(b => b.eventId).map(b => b.eventId));
   const evs = eventsOn(d).map(e => ({e:e, sp:evSpan(e, d)})).filter(x => x.sp);
   /* a block that stands for a meeting sits on top of it: the same time, not an extra slice */
   const under = evs.filter(x => linked.has(x.e.id));
-  const items = evs.filter(x => !linked.has(x.e.id)).map(x => ({s:x.sp[0], len:Math.max(30, Math.min(x.sp[1], hi) - x.sp[0]), e:x.e}))
-    .concat(blocks.map(x => ({s:MIN(x.startTime), len:Math.max(30, x.minutes), b:x}))).sort((x, y) => x.s - y.s || y.len - x.len);
+  const items = evs.filter(x => !linked.has(x.e.id)).map(x => ({s:x.sp[0], len:Math.max(15, Math.min(x.sp[1], hi) - x.sp[0]), e:x.e}))
+    .concat(blocks.map(x => ({s:MIN(x.startTime), len:Math.max(15, x.minutes), b:x}))).sort((x, y) => x.s - y.s || y.len - x.len);
   let group = [], ends = [], groupEnd = -1;
   const closeGroup = () => { group.forEach(it => { it.n = ends.length; }); group = []; ends = []; };
   items.forEach(it => {
@@ -1318,10 +1320,10 @@ function timeline(d, lo, hi, ro){
     ends[col] = it.s + it.len; it.col = col; group.push(it); groupEnd = Math.max(groupEnd, it.s + it.len);
   });
   closeGroup();
-  const back = under.map(x => { const len = Math.max(30, Math.min(x.sp[1], hi) - x.sp[0]);
+  const back = under.map(x => { const len = Math.max(15, Math.min(x.sp[1], hi) - x.sp[0]);
     return '<button class="pev under" data-act="evOpen" data-id="' + h(x.e.id) + '" style="top:' + (x.sp[0] - lo) * ppm + 'px;height:' + (len * ppm - 2) + 'px" title="' + h(x.e.title) + ' · from Google Calendar" tabindex="-1" aria-hidden="true"></button>'; }).join('');
   return back + items.map(it => {
-    const hh = it.len * ppm - 2, size = hh < 44 ? ' sm' : hh >= 70 ? ' lg' : '';
+    const hh = it.len * ppm - 2, size = hh < 30 ? ' sm xs' : hh < 44 ? ' sm' : hh >= 70 ? ' lg' : '';
     const full = it.b && it.b.eventId && under.some(x => x.e.id === it.b.eventId);
     const pos = 'top:' + (it.s - lo) * ppm + 'px;height:' + hh + 'px;' + (full ? 'left:3px;width:calc(100% - 8px)' : 'left:calc(3px + (100% - 4px) * ' + it.col + ' / ' + it.n + ');width:calc((100% - 4px) / ' + it.n + ' - 2px)');
     if(it.e) return '<button class="pev' + size + '" data-act="evOpen" data-id="' + h(it.e.id) + '" style="' + pos + '" title="' + h(it.e.title) + ' · from Google Calendar"><span class="bt">' + calIcon + ' ' + h(it.e.title) + '</span><span class="bm">' + clock(it.s) + ' ' + dur(it.len).replace(' ', '') + '</span></button>';
@@ -1342,16 +1344,16 @@ function hourRange(days){
 /* wide screens only: the week's hours down the left, one column per day */
 function weekTimes(days){
   const [lo, hi] = hourRange(days), t = today(), nowM = new Date().getHours() * 60 + new Date().getMinutes();
-  const marks = []; for(let m = lo; m <= hi; m += 60) marks.push('<b style="top:' + (m - lo) + 'px">' + pad(m / 60 % 24) + ':00</b>');
-  const lines = []; for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) + 'px"></div>');
-  return '<div class="wtg" style="height:' + (hi - lo) + 'px"><div class="wax" aria-hidden="true">' + marks.join('') + '</div>' + days.map(d => '<div class="ptl' + (d === t ? ' today' : '') + '" data-lo="' + lo + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '" style="height:' + (hi - lo) + 'px">' + lines.join('') + timeline(d, lo, hi) + (d === t && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) + 'px"></div>' : '') + '</div>').join('') + '</div>';
+  const marks = []; for(let m = lo; m <= hi; m += 60) marks.push('<b style="top:' + (m - lo) * PPM + 'px">' + pad(m / 60 % 24) + ':00</b>');
+  const lines = []; for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * PPM + 'px"></div>');
+  return '<div class="wtg" style="height:' + (hi - lo) * PPM + 'px"><div class="wax" aria-hidden="true">' + marks.join('') + '</div>' + days.map(d => '<div class="ptl' + (d === t ? ' today' : '') + '" data-lo="' + lo + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '" style="height:' + (hi - lo) * PPM + 'px">' + lines.join('') + timeline(d, lo, hi) + (d === t && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * PPM + 'px"></div>' : '') + '</div>').join('') + '</div>';
 }
 
 /* one day's hours with its blocks and appointments; ro = to look at only (dashboard) */
 function dayGrid(d, ro){
   const [lo, hi] = hourRange([d]), lines = [], nowM = new Date().getHours() * 60 + new Date().getMinutes();
-  for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
-  return '<div class="ptl" data-lo="' + lo + '"' + (!ro && d === today() ? ' data-drop="' + d + '"' : '') + ' style="height:' + (hi - lo) + 'px">' + lines.join('') + timeline(d, lo, hi, ro) + (d === today() && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) + 'px"></div>' : '') + '</div>';
+  for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * PPM + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
+  return '<div class="ptl" data-lo="' + lo + '"' + (!ro && d === today() ? ' data-drop="' + d + '"' : '') + ' style="height:' + (hi - lo) * PPM + 'px">' + lines.join('') + timeline(d, lo, hi, ro) + (d === today() && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * PPM + 'px"></div>' : '') + '</div>';
 }
 /* a priority task without a time: drag it, or tap it (ro: tapping opens the planner) */
 function pickChip(t, ro){
@@ -1453,7 +1455,7 @@ function planAt(id, col, y){
   const t = S.tasks.find(x => x.id === id), day = col.dataset.drop;
   if(!t || !isOpen(t)) return;
   if(day < today()){ toast('That day has passed.'); return; }
-  let m = Math.min(Math.max(0, +col.dataset.lo + Math.floor((y - col.getBoundingClientRect().top) / 15) * 15), 23 * 60);
+  let m = Math.min(Math.max(0, +col.dataset.lo + Math.floor((y - col.getBoundingClientRect().top) / PPM / 15) * 15), 23 * 60);
   m = Math.min(m, 1440 - DEFAULT_BLOCK_MIN);
   write('planner_blocks/' + newId(), 'set', {day:day, taskId:t.id, subtaskIndex:null, label:t.title.slice(0, 300), startTime:HHMM(m), minutes:DEFAULT_BLOCK_MIN});
   if(day === today()) keepPicked(t.id);
@@ -1531,15 +1533,16 @@ document.addEventListener('pointermove', e => {
   const dy = e.clientY - bd.y0;
   if(!bd.active){ if(bd.touch){ if(Math.abs(dy) > 9){ clearTimeout(bd.timer); bd = null; } return; } if(Math.abs(dy) > 5) bdStart(); else return; }
   const max = parseFloat(bd.tl.style.height) - bd.h;
-  bd.top = Math.min(Math.max(0, Math.round((bd.top0 + dy) / 15) * 15), Math.max(0, Math.round(max / 15) * 15));
+  const step = 15 * PPM;
+  bd.top = Math.min(Math.max(0, Math.round((bd.top0 + dy) / step) * step), Math.max(0, Math.round(max / step) * step));
   bd.el.style.top = bd.top + 'px';
-  const m = bd.lo + bd.top, bm = bd.el.querySelector('.bm'); if(bm) bm.textContent = clock(m) + ' · moving';
+  const m = bd.lo + Math.round(bd.top / PPM), bm = bd.el.querySelector('.bm'); if(bm) bm.textContent = clock(m) + ' · moving';
 });
 function bdEnd(cancel){
   if(!bd) return; const d = bd; bd = null; clearTimeout(d.timer);
   if(!d.active) return;
   d.el.classList.remove('lifting'); document.body.classList.remove('dragging'); noClickUntil = Date.now() + 350;
-  if(!cancel && d.top !== d.top0) write('planner_blocks/' + d.id, 'update', {startTime:HHMM(d.lo + d.top)}); else render();
+  if(!cancel && d.top !== d.top0) write('planner_blocks/' + d.id, 'update', {startTime:HHMM(d.lo + Math.round(d.top / PPM))}); else render();
 }
 document.addEventListener('pointerup', () => bdEnd(false));
 document.addEventListener('pointercancel', () => bdEnd(true));
