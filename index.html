@@ -486,6 +486,18 @@ button.cevt{width:100%;text-align:left;font:inherit;cursor:pointer}button.pev{te
 .wtg .pbk{padding-left:7px;padding-right:5px}.wtg .pev{padding-left:6px;padding-right:4px}.wtg .bt{font-size:12.5px}.wtg .bm{font-size:11px}
 .wtg .pbk.sm .bm,.wtg .pev.sm .bm{display:none}.wday .wd{font-size:12.5px;white-space:nowrap}
 .wtg .pbk{touch-action:pan-y}.wtg .ptl.drop{outline:2px solid var(--gM);outline-offset:-2px}
+/* appointments: accent frame and a pale fill, so they never look like a task block (solid fill) */
+.pev{border:1.5px solid var(--gB);border-left-width:5px;background:color-mix(in srgb,var(--gB) 26%,var(--surface));color:var(--ink)}
+.pev .bm{color:var(--ink)}.pev .bt svg{color:var(--acc);vertical-align:-2px}
+.pev.under{border:2px dashed var(--gB);background:color-mix(in srgb,var(--gB) 12%,transparent)}
+.cevt{border:1.5px solid var(--gB);background:var(--surface);color:var(--ink)}.cevt svg{color:var(--acc)}
+/* Today's Priority mark */
+.pmk{margin-right:4px;font-style:normal;color:var(--acc)}.pbk .pmk{color:#fff}.dstar{margin:0;font-size:10px;line-height:7px}
+.pbuf,.psec{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px}
+.psec{margin:12px 0 0;border-style:dashed}
+.pbuf .lab,.psec .lab{margin:0 0 8px;font-size:12.5px;font-weight:800}.pbuf .lab .faint,.psec .lab .faint{margin-left:6px;font-weight:700}
+.pbuf .pq,.psec .pq{margin:0}
+.ccard.pk{width:auto;max-width:100%}.pq>.faint{font-size:13px}
 @media (max-width:900px){.wday{min-height:56px;padding:5px;gap:4px}.wday .ccard,.wday .cevt{padding:4px 6px;font-size:12px;line-height:1.3;gap:4px}.wday .ccard .t,.wday .cevt .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.wnames,.wgrid,.wtg{grid-template-columns:38px repeat(var(--wn,3),minmax(0,1fr));gap:5px}.whint{display:none}}
 /* ---------- phone and narrow ---------- */
 @media (max-width:1100px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -636,7 +648,7 @@ const SB_URL = 'https://jmeadtbypbxuorsszvip.supabase.co';
 const SB_KEY = 'sb_publishable_ygmhcv2jSBdj8XpWgSv-4w_tVc6AUw7';
 const KEY_OF = {tasks:'id', projects:'id', checkins:'date', todos:'id', external_events:'id', planner_blocks:'id', notes:'id'};
 const FIELDS = {
-  tasks:['title', 'area', 'projectId', 'status', 'priority', 'due', 'pct', 'notes', 'subtasks', 'log', 'focusDate', 'createDate', 'doneDate', 'touchDate', 'createdAt', 'updatedAt', 'example', 'deadlineKind', 'originalDue'],
+  tasks:['title', 'area', 'projectId', 'status', 'priority', 'due', 'pct', 'notes', 'subtasks', 'log', 'focusDate', 'secondDate', 'createDate', 'doneDate', 'touchDate', 'createdAt', 'updatedAt', 'example', 'deadlineKind', 'originalDue'],
   projects:['name', 'area', 'color', 'archived', 'createdAt', 'example'],
   checkins:['date', 'body', 'mind', 'mode', 'note', 'wrap', 'at', 'example'],
   todos:['text', 'day', 'done', 'doneAt', 'createdAt'],
@@ -645,7 +657,7 @@ const FIELDS = {
   notes:['body', 'status', 'items', 'createdAt', 'scope', 'category']
 };
 const COL = {at:'checked_at'};
-const NULLABLE = {due:1, focusDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1, originalDue:1, endDay:1, scope:1, startTime:1, endTime:1, subtaskIndex:1, eventId:1};
+const NULLABLE = {due:1, focusDate:1, secondDate:1, createDate:1, doneDate:1, touchDate:1, projectId:1, day:1, doneAt:1, originalDue:1, endDay:1, scope:1, startTime:1, endTime:1, subtaskIndex:1, eventId:1};
 const snake = k => COL[k] || k.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 function toRow(kind, doc){
   const row = {};
@@ -771,12 +783,13 @@ async function loadAll(){
     S.tasks = t.map(r => fromRow('tasks', r)).filter(Boolean);
     S.projects = p.map(r => fromRow('projects', r)).filter(Boolean);
     S.checkins = c.map(r => fromRow('checkins', r)).filter(Boolean);
+    S.secOk = !t.length || 'second_date' in t[0]; /* false until supabase/updates/2026-12-10_03_second_pick.sql has been run */
   }catch(e){ toast('Could not load data: ' + ((e && e.message) || 'error')); }
   try{ S.todos = (await fetchAll('todos')).map(r => fromRow('todos', r)).filter(Boolean); S.todosOk = true; }catch(e){ S.todosOk = false; }
   try{ S.notes = (await fetchAll('notes')).map(r => fromRow('notes', r)).filter(Boolean); S.notesOk = true; }catch(e){ S.notesOk = false; }
   try{
     const [ev, pb] = await Promise.all([fetchAll('external_events'), fetchAll('planner_blocks')]);
-    S.external_events = ev.map(r => fromRow('external_events', r)).filter(Boolean); S.planner_blocks = pb.map(r => fromRow('planner_blocks', r)).filter(Boolean); S.calOk = true;
+    S.external_events = ev.map(r => fromRow('external_events', r)).filter(Boolean); S.planner_blocks = pb.map(r => fromRow('planner_blocks', r)).filter(Boolean); S.calOk = true; S.evLink = !pb.length || 'event_id' in pb[0]; /* false until 2026-12-10_02_planner_safety.sql has been run */
   }catch(e){ S.calOk = false; }
   S.loaded = {tasks:true, projects:true, checkins:true};
   scheduleRender();
@@ -893,8 +906,26 @@ function syncSegs(){
   [].forEach.call(document.querySelectorAll('[data-sync="motion"]'), sg => setSeg(sg, ['off', 'subtle', 'full'].indexOf(S.motion)));
 }
 
+const todayBlocksOf = id => S.planner_blocks.filter(b => b.day === today() && b.taskId === id);
+const isPrio = t => !!t && (t.focusDate === today() || todayBlocksOf(t.id).length > 0);
+const isSecond = t => t.secondDate === today() && isPrio(t) && !todayBlocksOf(t.id).length;
+const PMK = '<i class="pmk" role="img" aria-label="Today’s Priority" title="Today’s Priority">★</i>';
+const pmk = t => (isPrio(t) ? PMK : '');
+/* planning a time (or taking it away again) always leaves the task in Today's Priority */
+function keepPicked(id){
+  const t = S.tasks.find(x => x.id === id); if(!t) return;
+  const p = {}; if(t.focusDate !== today()) p.focusDate = today(); if(t.secondDate) p.secondDate = '';
+  if(Object.keys(p).length) patchTask(id, p);
+}
+function setSecond(id, on){
+  const t = S.tasks.find(x => x.id === id); if(!t || !isOpen(t)) return;
+  if(S.secOk === false){ toast('Second pick needs one small database update first (2026-12-10_03_second_pick.sql).'); return; }
+  if(on === isSecond(t) && t.focusDate === today()) return;
+  patchTask(id, {focusDate:today(), secondDate:on ? today() : ''});
+  toast(on ? 'Second pick: only if there’s time' : 'Back in the list to plan');
+}
 function starBtn(t){
-  const on = t.focusDate === today();
+  const on = isPrio(t);
   return '<button class="star' + (on ? ' on' : '') + '" data-act="toggleFocus" data-id="' + t.id + '" aria-pressed="' + on + '" aria-label="Today’s Priority: ' + h(t.title) + '" title="' + (on ? 'In today’s Priority' : 'Add to today’s Priority') + '">' + ICON.star + '</button>';
 }
 function taskRow(t, o){
@@ -918,21 +949,24 @@ const skeleton = () => '<div class="skel"></div><div class="skel" style="height:
 function vDash(){
   if(!ready()) return '<div class="page-h"><div><h1>Hi, Punn</h1><p class="date">' + fmt(today(), 'long') + '</p></div></div>' + skeleton();
   const t = today(), open = S.tasks.filter(isOpen), wk = weekStats();
-  const focus = open.filter(x => x.focusDate === t).sort(byPrio);
+  const focus = open.filter(isPrio).sort((a, b) => (isSecond(a) - isSecond(b)) || byPrio(a, b));
   const examples = S.tasks.filter(x => x.example).length + S.projects.filter(x => x.example).length + S.checkins.filter(x => x.example).length;
   const prio = '<section class="card lit"><div class="ch"><h2>Today’s Priority</h2><span class="sub">' + (focus.length ? plural(focus.length, 'task') + ' picked' : 'Nothing picked yet') + '</span></div>' +
-    (focus.length ? '<div class="list">' + focus.map(x => taskRow(x, {path:true})).join('') + '</div>' : '<p class="empty">Tap the star on any task to put it here, or open the calendar to see what is due.</p>') + '</section>';
+    (focus.length ? '<div class="list">' + focus.map(x => taskRow(x, {path:true, why:isSecond(x) ? 'Second pick' : ''})).join('') + '</div>' : '<p class="empty">Tap the star on any task to put it here, or open the calendar to see what is due.</p>') + '</section>';
   const week = '<section class="card lit"><div class="ch"><h2>Week Progress</h2><span class="sub">' + fmt(wk.from, 'dm') + ' – ' + fmt(wk.to, 'dm') + '</span><span class="right"><button class="btn btn-sm" data-act="openWeek">Calendar</button></span></div>' +
     (wk.pct == null ? '<p class="empty" style="padding-top:0">Nothing has a deadline this week.</p>' : '<div class="wk"><b>' + wk.pct + '<sup>%</sup></b><span class="thread" role="img" aria-label="' + wk.pct + ' percent complete"><i style="width:' + wk.pct + '%"></i></span></div>') +
     '<div class="mini"><span>Completed this week</span><b>' + wk.done + ' of ' + wk.total + '</b></div><div class="mini"><span>Due today</span><b>' + wk.today + '</b></div><div class="mini"><span>Overdue</span><b' + (wk.overdue ? ' style="color:var(--bad)"' : '') + '>' + wk.overdue + '</b></div>' +
     (wk.nodue ? '<div class="mini"><span>Without a deadline</span><b style="color:var(--bad)">' + wk.nodue + '</b></div>' : '') + '</section>';
-  const todayBlocks = S.planner_blocks.filter(b => b.day === t).sort((x, y) => MIN(x.startTime) - MIN(y.startTime));
-  const planCard = '<section class="card"><div class="ch"><h2>Today’s plan</h2><span class="sub">' + (todayBlocks.length ? dur(todayBlocks.filter(b => !b.eventId).reduce((n, b) => n + b.minutes, 0)) + ' planned' + (todayBlocks.some(b => b.eventId) ? ' + meetings' : '') : 'Nothing planned') + '</span><span class="right"><button class="btn btn-sm" data-act="calDay" data-d="' + t + '" data-go="1">Planner</button></span></div>' + (todayBlocks.length ? '<div class="clist">' + todayBlocks.slice(0, 6).map(b => '<div class="cevt plan' + (blockDone(b) ? ' is-done' : '') + '"><span class="t">' + h(b.label) + '</span><span class="wasm">' + shortWhen(b.startTime, b.minutes) + '</span></div>').join('') + '</div>' : '<p class="empty">Plan the day in blocks, or ask your assistant to propose one.</p>') + '</section>';
+  const todayBlocks = S.planner_blocks.filter(b => b.day === t), second = S.tasks.filter(x => isSecond(x) && (isOpen(x) || x.doneDate === t));
+  /* the same hours as the Day planner, to look at only: every change is made over there */
+  const planCard = !S.calOk ? '' : '<section class="card"><div class="ch"><h2>Today’s plan</h2><span class="sub">' + (todayBlocks.length ? dur(todayBlocks.filter(b => !b.eventId).reduce((n, b) => n + b.minutes, 0)) + ' planned' + (todayBlocks.some(b => b.eventId) ? ' + meetings' : '') : 'Nothing planned') + '</span><span class="right"><button class="btn btn-sm" data-act="calDay" data-d="' + t + '">Planner</button></span></div>' +
+    (eventsOn(t).some(e => e.allDay || !e.startTime) ? '<div class="clist" style="margin-bottom:10px">' + eventsOn(t).filter(e => e.allDay || !e.startTime).map(cevt).join('') + '</div>' : '') + dayGrid(t, true) +
+    (second.length ? '<div class="psec"><div class="lab">Second pick <span class="faint">only if there’s time</span></div><div class="pq">' + second.map(x => pickChip(x, true)).join('') + '</div></div>' : '') + '</section>';
   const np = S.notesOk ? pendingItems().length : 0;
   const nbanner = np ? '<div class="banner"><span>' + plural(np, 'proposal') + ' from your notes ' + (np === 1 ? 'is' : 'are') + ' waiting for review.</span><button class="btn btn-sm" data-act="go" data-v="notes">Review</button></div>' : '';
   const banner = nbanner + (examples ? '<div class="banner"><span>' + examples + ' sample items are still in your data.</span><button class="btn btn-sm" data-act="nav" data-v="settings" data-tab="account">Review in Settings</button></div>' : '');
   return '<div class="page-h"><div><h1>Hi, Punn</h1><p class="date">' + fmt(t, 'long') + '</p></div></div>' + banner +
-    '<div class="grid2"><div class="col">' + prio + (S.calOk ? planCard : '') + '</div><div class="col">' + week + ckCard() + '</div></div>';
+    '<div class="grid2"><div class="col">' + prio + planCard + '</div><div class="col">' + week + ckCard() + '</div></div>';
 }
 
 /* readiness check-in: the selectors are updated in place so the thumb can glide */
@@ -1176,7 +1210,7 @@ const MIN = t => { const p = String(t).split(':'); return (+p[0]) * 60 + (+p[1] 
 const HHMM = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 const dur = m => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
 const weekStart = d => addDays(d, -((parse(d).getDay() + 6) % 7));
-const dueOn = d => S.tasks.filter(t => t.due === d).sort((a, b) => (isOpen(b) - isOpen(a)) || byPrio(a, b));
+const dueOn = d => S.tasks.filter(t => t.due === d).sort((a, b) => (isOpen(b) - isOpen(a)) || (isPrio(b) - isPrio(a)) || byPrio(a, b));
 const eventsOn = d => S.external_events.filter(e => evOnDay(e, d)).sort((a, b) => ((b.allDay || !b.startTime) - (a.allDay || !a.startTime)) || (a.startTime || '').localeCompare(b.startTime || ''));
 const overdueTasks = () => S.tasks.filter(t => isOpen(t) && t.due && t.due < today()).sort(byDue);
 const calIcon = ICON.cal.replace('width="18" height="18"', 'width="14" height="14"');
@@ -1203,7 +1237,7 @@ function ccard(t, o){
   const open = isOpen(t), late = open && t.due && t.due < today();
   let when = '';
   if(o.day && open){ const bs = S.planner_blocks.filter(b => b.day === o.day && b.taskId === t.id).sort((a, b) => MIN(a.startTime) - MIN(b.startTime)); when = bs.length ? '<span class="wtm" title="Planned time">' + shortWhen(bs[0].startTime, bs[0].minutes) + (bs.length > 1 ? ' +' + (bs.length - 1) : '') + '</span>' : '<span class="wtm none" title="No time planned yet">no time</span>'; }
-  return '<button class="ccard p' + (t.priority || 0) + (late ? ' late' : '') + (open ? '' : ' is-done') + '"' + (open ? ' data-drag="' + t.id + '"' : '') + ' data-act="openTask" data-id="' + t.id + '"><i class="d"></i><span class="t">' + h(t.title) + '</span>' + when +
+  return '<button class="ccard p' + (t.priority || 0) + (late ? ' late' : '') + (open ? '' : ' is-done') + '"' + (open ? ' data-drag="' + t.id + '"' : '') + ' data-act="openTask" data-id="' + t.id + '"><i class="d"></i><span class="t">' + pmk(t) + h(t.title) + '</span>' + when +
     (o.date ? '<span class="wasm">due ' + fmt(t.due, 'dm') + '</span>' : '') +
     (isOthers(t) ? '<span class="fl" title="Deadline set by others">' + ICON.flag + '</span>' : '') +
     (dueMoved(t) && open ? '<span class="wasm">was ' + fmt(t.originalDue, 'dm') + '</span>' : '') + '</button>';
@@ -1239,7 +1273,7 @@ function calMonth(){
     const d = addDays(start, i), ts = dueOn(d), ev = eventsOn(d), inM = d.slice(0, 7) === c.date.slice(0, 7);
     const items = ts.map(x => ccard(x)).concat(ev.map(cevt));
     const chips = items.slice(0, 3).join('') + (items.length > 3 ? '<span class="more">+' + (items.length - 3) + ' more</span>' : '');
-    const dots = ts.slice(0, 6).map(x => '<i class="dot p' + (x.priority || 0) + (isOpen(x) && x.due < t ? ' late' : '') + (isOpen(x) ? '' : ' is-done') + '"></i>').join('') + ev.slice(0, 3).map(() => '<i class="dot ev"></i>').join('');
+    const dots = ts.slice(0, 6).map(x => isPrio(x) ? '<i class="pmk dstar">★</i>' : '<i class="dot p' + (x.priority || 0) + (isOpen(x) && x.due < t ? ' late' : '') + (isOpen(x) ? '' : ' is-done') + '"></i>').join('') + ev.slice(0, 3).map(() => '<i class="dot ev"></i>').join('');
     cells += '<div class="mcell' + (inM ? '' : ' out') + (d === t ? ' today' : '') + (d === c.sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '"><div class="mhd"><span class="n">' + parse(d).getDate() + '</span>' + (ts.filter(isOpen).length ? '<span class="faint">' + ts.filter(isOpen).length + '</span>' : '') + '</div><div class="mchips">' + chips + '</div><div class="mdots">' + dots + '</div></div>';
   }
   return '<div class="mgrid">' + cells + '</div>' + calSummary(c.sel);
@@ -1257,19 +1291,19 @@ function calWeek(){
   ds.forEach(d => {
     const ts = dueOn(d), n = ts.filter(isOpen).length;
     const ev = eventsOn(d).filter(e => !grid || e.allDay || !e.startTime);
-    const loose = ts.filter(x => !grid || !S.planner_blocks.some(p => p.day === d && p.taskId === x.id)).sort((x, y) => isOpen(y) - isOpen(x));
+    const loose = ts.filter(x => !grid || !S.planner_blocks.some(p => p.day === d && p.taskId === x.id));
     const shown = phone && !S.cal.all ? loose.slice(0, 2) : loose, hidden = loose.length - shown.length;
     more = Math.max(more, loose.length - 2);
     days += '<div class="wday' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '">' + ev.map(cevt).join('') + shown.map(x => ccard(x)).join('') + (hidden ? '<button class="wmore" data-act="calAll">+' + hidden + ' more</button>' : '') + '</div>';
   });
   const names = ds.map(d => { const n = dueOn(d).filter(isOpen).length; return '<button class="wnm' + (d === t ? ' today' : '') + (d === sel ? ' sel' : '') + '" data-act="calSel" data-d="' + d + '">' + fmt(d, 'short') + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('');
   const lane = od.length ? '<section class="card wlate"><div class="ch"><h2>Overdue</h2><span class="sub">' + plural(od.length, 'task') + ' · drag onto a day to move the deadline</span></div><div class="clist">' + od.map(x => ccard(x, {date:true})).join('') + '</div></section>' : '';
-  return lane + '<p class="faint whint">Top row: due that day, no time yet. Drag a task onto the hours to plan it, or onto another day’s top box to move its deadline.</p><div class="calwk" style="--wn:' + ds.length + '"><div class="wnames">' + (phone && more > 0 ? '<button class="caltog" data-act="calAll" aria-expanded="' + !!S.cal.all + '" aria-label="' + (S.cal.all ? 'Shorten' : 'Expand') + ' the no-time row">' + (S.cal.all ? '▴<br>Less' : '▾<br>All') + '</button>' : '<span></span>') + names + '</div><div class="wgrid"><span class="wgut">No<br>time</span>' + days + '</div>' + (phone && S.cal.all && more > 0 ? '<button class="wmore wless" data-act="calAll">Show less</button>' : '') + (grid ? weekTimes(ds) : '') + '</div>' + calSummary(sel);
+  return lane + '<p class="faint whint">Top row: due that day, no time yet. ★ is Today’s Priority. Drag a task onto the hours to plan it, or onto another day’s top box to move its deadline.</p><div class="calwk" style="--wn:' + ds.length + '"><div class="wnames">' + (phone && more > 0 ? '<button class="caltog" data-act="calAll" aria-expanded="' + !!S.cal.all + '" aria-label="' + (S.cal.all ? 'Shorten' : 'Expand') + ' the no-time row">' + (S.cal.all ? '▴<br>Less' : '▾<br>All') + '</button>' : '<span></span>') + names + '</div><div class="wgrid"><span class="wgut">No<br>time</span>' + days + '</div>' + (phone && S.cal.all && more > 0 ? '<button class="wmore wless" data-act="calAll">Show less</button>' : '') + (grid ? weekTimes(ds) : '') + '</div>' + calSummary(sel);
 }
 
 /* planner blocks and appointments of one day, placed by time. Items that overlap share the width; everything else gets all of it. */
-function timeline(d, lo, hi){
-  const past = d < today(), canEdit = !past, ppm = 1, blocks = S.planner_blocks.filter(b => b.day === d);
+function timeline(d, lo, hi, ro){
+  const past = d < today(), canEdit = !past && !ro, ppm = 1, blocks = S.planner_blocks.filter(b => b.day === d);
   const linked = new Set(blocks.filter(b => b.eventId).map(b => b.eventId));
   const evs = eventsOn(d).map(e => ({e:e, sp:evSpan(e, d)})).filter(x => x.sp);
   /* a block that stands for a meeting sits on top of it: the same time, not an extra slice */
@@ -1294,7 +1328,7 @@ function timeline(d, lo, hi){
     const x = it.b, done = blockDone(x), when = blockWhen(x), clash = blockClash(d, MIN(x.startTime), x.minutes, x.eventId), ev = x.eventId && under.find(u => u.e.id === x.eventId);
     const tag = (S.tasks.some(k => k.id === x.taskId && k.due === d) ? ' · due' : '') + (ev ? ' · in ' + h(ev.e.title) : '') + (clash.length ? ' · overlaps ' + h(clash[0].title) : '') +
       (past ? (when === 'later' ? ' · closed later' : when === 'sub' ? ' · subtask done' : done ? ' · done' : ' · not done') : '');
-    return '<button class="pbk' + size + (done ? ' is-done' : '') + (clash.length ? ' clash' : '') + (ev ? ' lk' : '') + '"' + (canEdit ? ' data-bk="' + x.id + '"' : '') + ' style="' + pos + '" title="' + h(x.label) + (clash.length ? ' (overlaps an appointment)' : '') + '" data-act="' + (canEdit ? 'pbEdit' : 'openTask') + '" data-id="' + (canEdit ? x.id : x.taskId) + '"><span class="bt">' + h(x.label) + '</span><span class="bm">' + shortWhen(x.startTime, x.minutes) + tag + '</span></button>';
+    return '<button class="pbk' + size + (done ? ' is-done' : '') + (clash.length ? ' clash' : '') + (ev ? ' lk' : '') + '"' + (canEdit ? ' data-bk="' + x.id + '"' : '') + ' style="' + pos + '" title="' + h(x.label) + (clash.length ? ' (overlaps an appointment)' : '') + '" data-act="' + (ro ? 'calDay' : canEdit ? 'pbEdit' : 'openTask') + '" data-d="' + d + '" data-id="' + (canEdit ? x.id : x.taskId) + '"><span class="bt">' + pmk(S.tasks.find(k => k.id === x.taskId)) + h(x.label) + '</span><span class="bm">' + shortWhen(x.startTime, x.minutes) + tag + '</span></button>';
   }).join('');
 }
 function hourRange(days){
@@ -1313,28 +1347,34 @@ function weekTimes(days){
   return '<div class="wtg" style="height:' + (hi - lo) + 'px"><div class="wax" aria-hidden="true">' + marks.join('') + '</div>' + days.map(d => '<div class="ptl' + (d === t ? ' today' : '') + '" data-lo="' + lo + '" data-drop="' + d + '" data-act="calSel" data-d="' + d + '" style="height:' + (hi - lo) + 'px">' + lines.join('') + timeline(d, lo, hi) + (d === t && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) + 'px"></div>' : '') + '</div>').join('') + '</div>';
 }
 
-/* Day: the Daily Planner. An anchor for today, not a lock. Other days are read-only (history, or what an assistant planned ahead). */
+/* one day's hours with its blocks and appointments; ro = to look at only (dashboard) */
+function dayGrid(d, ro){
+  const [lo, hi] = hourRange([d]), lines = [], nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
+  return '<div class="ptl" data-lo="' + lo + '"' + (!ro && d === today() ? ' data-drop="' + d + '"' : '') + ' style="height:' + (hi - lo) + 'px">' + lines.join('') + timeline(d, lo, hi, ro) + (d === today() && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) + 'px"></div>' : '') + '</div>';
+}
+/* a priority task without a time: drag it, or tap it (ro: tapping opens the planner) */
+function pickChip(t, ro){
+  const open = isOpen(t);
+  return '<button class="ccard pk p' + (t.priority || 0) + (open ? '' : ' is-done') + '"' + (ro ? ' data-act="calDay" data-d="' + today() + '"' : open ? ' data-drag="' + t.id + '" data-act="pbNew" data-task="' + t.id + '"' : ' data-act="openTask" data-id="' + t.id + '"') + '><i class="d"></i><span class="t">' + PMK + h(t.title) + '</span></button>';
+}
+
+/* Day: the Daily Planner. Today is planned from Today's Priority; a past day is history; a day ahead shows what is already planned. */
 function calDay(){
   const c = S.cal, d = c.date, isToday = d === today(), past = d < today(), canEdit = !past;
   if(S.calOk === false) return '<section class="card"><h2>One-time setup needed</h2><p class="muted" style="margin-top:8px;max-width:60ch">The calendar appointments and the Daily Planner need a small addition to your database. Everything else keeps working. Run supabase/updates/2026-12-09_02_calendar_planner.sql in the Supabase SQL Editor, then reload this page.</p></section>';
-  const blocks = S.planner_blocks.filter(b => b.day === d).sort((x, y) => MIN(x.startTime) - MIN(y.startTime));
-  const evs = eventsOn(d), timed = evs.filter(e => evSpan(e, d)), allDay = evs.filter(e => e.allDay || !e.startTime);
-  const due = dueOn(d).filter(isOpen);
-  let lo = 7 * 60, hi = 20 * 60;
-  blocks.forEach(b => { lo = Math.min(lo, Math.floor(MIN(b.startTime) / 60) * 60); hi = Math.max(hi, Math.ceil((MIN(b.startTime) + b.minutes) / 60) * 60); });
-  timed.forEach(e => { const sp = evSpan(e, d); if(sp){ lo = Math.min(lo, Math.floor(sp[0] / 60) * 60); hi = Math.max(hi, Math.ceil(sp[1] / 60) * 60); } });
-  hi = Math.min(hi, 24 * 60);
-  const ppm = 1, lines = [];
-  for(let m = lo; m <= hi; m += 60) lines.push('<div class="phl" style="top:' + (m - lo) * ppm + 'px"><b>' + pad(m / 60 % 24) + ':00</b></div>');
-  const itemsH = timeline(d, lo, hi);
-  const nowM = new Date().getHours() * 60 + new Date().getMinutes();
-  const nowH = isToday && nowM >= lo && nowM <= hi ? '<div class="pnow" style="top:' + (nowM - lo) * ppm + 'px"></div>' : '';
+  const blocks = S.planner_blocks.filter(b => b.day === d), allDay = eventsOn(d).filter(e => e.allDay || !e.startTime);
+  const picked = isToday ? S.tasks.filter(x => isPrio(x) && (isOpen(x) || x.doneDate === d) && !todayBlocksOf(x.id).length).sort((a, b) => (isOpen(b) - isOpen(a)) || byPrio(a, b)) : [];
+  const waiting = picked.filter(x => isOpen(x) && !isSecond(x)), second = picked.filter(isSecond), any = isToday && S.tasks.some(x => isOpen(x) && isPrio(x));
   const planned = blocks.filter(b => !b.eventId).reduce((n, b) => n + b.minutes, 0), inMeet = blocks.filter(b => b.eventId).reduce((n, b) => n + b.minutes, 0);
-  const quick = canEdit && due.length ? '<div class="pq"><span class="faint">' + (isToday ? 'Due today' : 'Due this day') + '</span>' + due.slice(0, 6).map(x => '<button class="chipb" data-act="pbNew" data-task="' + x.id + '">' + h(x.title.length > 28 ? x.title.slice(0, 27) + '…' : x.title) + '</button>').join('') + '</div>' : '';
-  return '<section class="card"><div class="ch"><h2>' + (isToday ? 'Today’s plan' : past ? 'Plan history' : 'Plan') + '</h2><span class="sub">' + (planned || inMeet ? (planned ? dur(planned) + ' planned' : 'Nothing extra planned') + (inMeet ? ' · ' + dur(inMeet) + ' in appointments' : '') : 'Nothing planned') + '</span>' + (canEdit ? '<span class="right"><button class="btn btn-sm btn-primary" data-act="pbNew">' + ICON.plus.replace('width="22" height="22"', 'width="14" height="14"') + ' Block</button></span>' : '') + '</div>' +
-    quick + (allDay.length ? '<div class="clist" style="margin-bottom:10px">' + allDay.map(cevt).join('') + '</div>' : '') +
-    '<div class="ptl" data-lo="' + lo + '" style="height:' + (hi - lo) * ppm + 'px">' + lines.join('') + itemsH + nowH + '</div>' +
-    (!blocks.length && canEdit ? '<p class="empty">Nothing planned yet. Add a block, or ask your assistant to plan the day with you.</p>' : (blocks.length && canEdit ? '<p class="faint" style="margin:10px 0 0;font-size:13px">Drag a block up or down to change its time (press and hold on a phone). Tap it to edit. A task dropped on the day starts as ' + dur(DEFAULT_BLOCK_MIN) + '.</p>' : '')) + '</section>';
+  const buffer = !isToday ? (past ? '' : '<p class="faint" style="margin:0 0 10px;font-size:13px">Today’s Priority is picked on the day. To plan ahead, drag a task onto the hours in the Week view.</p>')
+    : '<div class="pbuf" data-drop="buffer"><div class="lab">★ Today’s Priority <span class="faint">drag onto the hours, or tap</span></div><div class="pq">' +
+      (waiting.length ? waiting.map(x => pickChip(x)).join('') : '<span class="faint">' + (any ? 'Everything picked has a place.' : 'Nothing picked yet. Tap the star on a task first.') + '</span>' + (any ? '' : '<button class="btn btn-sm" data-act="openWeek">See what is due</button>')) + '</div></div>';
+  const low = !isToday ? '' : '<div class="psec" data-drop="second"><div class="lab">Second pick <span class="faint">only if there’s time, no fixed hour</span></div><div class="pq">' +
+    (second.length ? second.map(x => pickChip(x)).join('') : '<span class="faint">' + (S.secOk === false ? 'Needs one small database update first: run supabase/updates/2026-12-10_03_second_pick.sql, then reload.' : 'Drag a task here, or tap it and choose “Second pick”.') + '</span>') + '</div></div>';
+  return '<section class="card"><div class="ch"><h2>' + (isToday ? 'Today’s plan' : past ? 'Plan history' : 'Plan') + '</h2><span class="sub">' + (planned || inMeet ? (planned ? dur(planned) + ' planned' : 'Nothing extra planned') + (inMeet ? ' · ' + dur(inMeet) + ' in appointments' : '') : 'Nothing planned') + '</span>' + (any ? '<span class="right"><button class="btn btn-sm btn-primary" data-act="pbNew">' + ICON.plus.replace('width="22" height="22"', 'width="14" height="14"') + ' Block</button></span>' : '') + '</div>' +
+    buffer + (allDay.length ? '<div class="clist" style="margin-bottom:10px">' + allDay.map(cevt).join('') + '</div>' : '') + dayGrid(d) + low +
+    (blocks.length && canEdit ? '<p class="faint" style="margin:10px 0 0;font-size:13px">Drag a block up or down to change its time (press and hold on a phone). Tap it to edit or remove it.</p>' : '') + '</section>';
 }
 
 /* ---- sheets: the block editor and the "move a deadline set by others?" check ---- */
@@ -1351,22 +1391,29 @@ function vXs(){
       '<div class="m-body evd"><p><b>' + days + '</b><br>' + time + '</p>' + (e.location ? '<p><span class="faint">Where</span><br>' + linkText(e.location) + '</p>' : '') + (note ? '<p class="evnote">' + linkText(note) + '</p>' : '') +
       '<p class="faint">From Google Calendar' + (e.calendar ? ' · ' + h(e.calendar) : '') + '. To change it, edit it in Google Calendar.</p></div></div>';
   }
+  if(x.kind === 'unpick'){
+    const t = S.tasks.find(y => y.id === x.id); if(!t) return '';
+    const bs = todayBlocksOf(t.id).sort((a, b) => MIN(a.startTime) - MIN(b.startTime));
+    return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Remove from Today’s Priority" tabindex="-1"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">Remove from today?</h2></div>' +
+      '<div class="m-body"><p><b>' + h(t.title) + '</b></p><p class="muted">It has time planned today (' + bs.map(b => shortWhen(b.startTime, b.minutes)).join(', ') + '). Removing it from Today’s Priority also removes that time. The task itself stays.</p></div>' +
+      '<div class="f-foot"><button class="btn btn-quiet" data-act="xsClose">Keep it</button><button class="btn btn-primary" data-act="unpickYes">Remove</button></div></div>';
+  }
   if(x.kind === 'confirm'){
     const t = S.tasks.find(y => y.id === x.id); if(!t) return '';
     return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Move deadline"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">Move this deadline?</h2></div>' +
       '<div class="m-body"><p><b>' + h(t.title) + '</b></p><p class="muted">Set by others. ' + fmt(t.due, 'short') + ' → ' + fmt(x.day, 'short') + '.' + (t.originalDue ? ' The original date, ' + fmt(t.originalDue, 'short') + ', stays on record.' : '') + '</p></div>' +
       '<div class="f-foot"><button class="btn btn-quiet" data-act="xsClose">Cancel</button><button class="btn btn-primary" data-act="cfmYes">Move deadline</button></div></div>';
   }
-  const t = S.tasks.find(y => y.id === x.task), open = S.tasks.filter(y => isOpen(y) || y.id === x.task).sort((a, b) => ((b.due === x.day) - (a.due === x.day)) || byPrio(a, b));
-  const opts = '<option value=""' + (x.task ? '' : ' selected') + ' disabled>Choose a task…</option>' + open.map(y => '<option value="' + y.id + '"' + (y.id === x.task ? ' selected' : '') + '>' + h(((proj(y.projectId) || {name:'General'}).name) + ' › ' + y.title) + '</option>').join('');
+  const t = S.tasks.find(y => y.id === x.task), open = S.tasks.filter(y => y.id === x.task || (isOpen(y) && (x.day !== today() || isPrio(y)))).sort((a, b) => ((b.due === x.day) - (a.due === x.day)) || byPrio(a, b));
+  const opts = '<option value=""' + (x.task ? '' : ' selected') + ' disabled>Choose a task…</option>' + open.map(y => '<option value="' + y.id + '"' + (y.id === x.task ? ' selected' : '') + '>' + (isPrio(y) ? '★ ' : '') + h(((proj(y.projectId) || {name:'General'}).name) + ' › ' + y.title) + '</option>').join('');
   const subs = t && t.subtasks ? t.subtasks.map((s, i) => [i, s]).filter(p => !p[1].done || String(p[0]) === x.sub) : [];
   return '<div class="m-back" data-act="xsClose"></div><div class="f-panel" role="dialog" aria-modal="true" aria-label="Time block"><div class="f-grab" aria-hidden="true"></div><div class="m-head"><h2 style="flex:1;font:400 22px var(--f-d)">' + (x.id ? 'Edit block' : 'New block') + '</h2><button class="icon-btn" data-act="xsClose" aria-label="Close">' + ICON.x + '</button></div>' +
     '<div class="m-body"><div><label for="xs-task">Task</label><select id="xs-task" data-xs="task">' + opts + '</select></div>' +
     (subs.length ? '<div><label for="xs-sub">Part of the task</label><select id="xs-sub" data-xs="sub"><option value=""' + (x.sub === '' ? ' selected' : '') + '>Whole task</option>' + subs.map(p => '<option value="' + p[0] + '"' + (String(p[0]) === x.sub ? ' selected' : '') + '>' + h(p[1].t) + '</option>').join('') + '</select></div>' : '') +
     '<div class="two"><div><label for="xs-start">Starts</label><input id="xs-start" type="time" step="900" data-xs="start" value="' + h(x.start) + '"></div><div><label for="xs-min">Minutes</label><input id="xs-min" type="number" min="5" max="720" step="5" inputmode="numeric" data-xs="minutes" value="' + h(x.minutes) + '"></div></div>' +
     '<div class="chips" role="group" aria-label="Length">' + [15, 30, 45, 60, 90, 120].map(m => '<button class="chipb" data-act="xsMin" data-v="' + m + '" aria-pressed="' + (+x.minutes === m) + '">' + dur(m) + '</button>').join('') + '</div>' +
-    (evOpts(x.day).length ? '<div><label for="xs-ev">Same time as an appointment</label><select id="xs-ev" data-xs="ev"><option value=""' + (x.ev ? '' : ' selected') + '>No, this is extra time</option>' + evOpts(x.day).map(e => '<option value="' + h(e.id) + '"' + (e.id === x.ev ? ' selected' : '') + '>' + h(e.title) + ' (' + evTime(e) + ')</option>').join('') + '</select><p class="faint" style="margin:6px 0 0;font-size:12.5px">Pick the meeting when this block is the meeting itself: it is then the same time, not a second slice of your day.</p></div>' : '') + '</div>' +
-    '<div class="f-foot">' + (x.id ? '<button class="btn btn-quiet" data-act="xsDel">Delete</button>' : '<button class="btn btn-quiet" data-act="xsClose">Cancel</button>') + '<button class="btn btn-primary" data-act="xsSave">Save</button></div></div>';
+    (S.evLink !== false && evOpts(x.day).length ? '<div><label for="xs-ev">Same time as an appointment</label><select id="xs-ev" data-xs="ev"><option value=""' + (x.ev ? '' : ' selected') + '>No, this is extra time</option>' + evOpts(x.day).map(e => '<option value="' + h(e.id) + '"' + (e.id === x.ev ? ' selected' : '') + '>' + h(e.title) + ' (' + evTime(e) + ')</option>').join('') + '</select><p class="faint" style="margin:6px 0 0;font-size:12.5px">Pick the meeting when this block is the meeting itself: it is then the same time, not a second slice of your day.</p></div>' : '') + '</div>' +
+    '<div class="f-foot">' + (x.id ? '<button class="btn btn-quiet" data-act="xsDel">Delete</button>' : '<button class="btn btn-quiet" data-act="xsClose">Cancel</button>') + (!x.id && x.day === today() && t && !todayBlocksOf(t.id).length ? '<button class="btn" data-act="xsSecond">' + (isSecond(t) ? 'Back to the list' : 'Second pick') + '</button>' : '') + '<button class="btn btn-primary" data-act="xsSave">Save</button></div></div>';
 }
 const evOpts = d => eventsOn(d).filter(e => evSpan(e, d));
 function openX(){ xFrom = document.activeElement; xsheetEl.hidden = false; xsheetEl.innerHTML = vXs(); document.documentElement.style.overflow = 'hidden'; const p = xsheetEl.querySelector('.f-panel'); if(p) p.focus({preventScroll:true}); }
@@ -1409,6 +1456,7 @@ function planAt(id, col, y){
   let m = Math.min(Math.max(0, +col.dataset.lo + Math.floor((y - col.getBoundingClientRect().top) / 15) * 15), 23 * 60);
   m = Math.min(m, 1440 - DEFAULT_BLOCK_MIN);
   write('planner_blocks/' + newId(), 'set', {day:day, taskId:t.id, subtaskIndex:null, label:t.title.slice(0, 300), startTime:HHMM(m), minutes:DEFAULT_BLOCK_MIN});
+  if(day === today()) keepPicked(t.id);
   toast('Planned ' + fmt(day, 'short') + ' at ' + clock(m) + ' for ' + dur(DEFAULT_BLOCK_MIN) + '. Tap it to change.');
 }
 
@@ -1449,7 +1497,7 @@ function endDrag(cancel){
   if(d.ghost) d.ghost.remove();
   d.el.classList.remove('lift'); document.body.classList.remove('dragging'); if(d.over) d.over.classList.remove('drop');
   noClickUntil = Date.now() + 350;
-  if(!cancel && d.over){ if(d.over.classList.contains('ptl')) planAt(d.id, d.over, d.ly); else moveDeadline(d.id, d.over.dataset.drop); }
+  if(!cancel && d.over){ const to = d.over.dataset.drop; if(d.over.classList.contains('ptl')) planAt(d.id, d.over, d.ly); else if(to === 'second' || to === 'buffer') setSecond(d.id, to === 'second'); else moveDeadline(d.id, to); }
 }
 document.addEventListener('pointerdown', e => {
   const c = e.target.closest('[data-drag]'); if(!c || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -1689,7 +1737,7 @@ function vModal(){
     '<div class="row" style="flex-wrap:nowrap"><input id="m-sub" type="text" data-enter="subAdd" placeholder="Add a subtask, press Enter" aria-label="New subtask"><button class="btn btn-sm" data-act="subAdd">Add</button></div></div>' +
     '<div><label for="m-notes">Notes</label><textarea id="m-notes" data-mchg="notes" placeholder="Details, links, contacts">' + h(t.notes || '') + '</textarea></div>' +
     '<div class="sec"><div class="lab">Progress log</div><textarea id="m-log" placeholder="What you did today, where it is stuck" style="min-height:64px"></textarea><div class="row"><button class="btn btn-sm" data-act="logAdd">Save entry</button></div>' + (logs || '<p class="empty">No entries yet.</p>') + '</div>' +
-    '<div class="row" style="border-top:1px solid var(--line);padding-top:14px">' + starBtn(t) + '<span class="muted">' + (t.focusDate === today() ? 'In today’s Priority' : 'Add to today’s Priority') + '</span><span style="flex:1"></span>' +
+    '<div class="row" style="border-top:1px solid var(--line);padding-top:14px">' + starBtn(t) + '<span class="muted">' + (isPrio(t) ? 'In today’s Priority' : 'Add to today’s Priority') + '</span><span style="flex:1"></span>' +
     (S.askDelete ? '<button class="btn btn-sm btn-danger" data-act="delTask">Confirm delete</button><button class="btn btn-sm" data-act="askDelete">Cancel</button>' : '<button class="btn btn-sm btn-quiet" data-act="askDelete">Delete task</button>') + '</div></div></div>';
 }
 function openModal(id){ modalFrom = document.activeElement; S.modal = id; S.askDelete = false; modalEl.hidden = false; modalEl.innerHTML = vModal(); document.documentElement.style.overflow = 'hidden'; const f = modalEl.querySelector('.m-title'); if(f) f.focus({preventScroll:true}); }
@@ -1798,7 +1846,24 @@ const ACT = {
     if(t.status === 'done' || !row) doIt(); else animThen(row, 'fin', 460, doIt);
   },
   cyclePrio(b){ const t = findT(b); if(t) patchTask(t.id, {priority:((t.priority || 0) + 1) % 3}); },
-  toggleFocus(b){ const t = findT(b); if(!t) return; b.classList.toggle('on'); animThen(b, 'pop-a', 320, () => patchTask(t.id, {focusDate:t.focusDate === today() ? '' : today()})); },
+  toggleFocus(b){
+    const t = findT(b); if(!t) return;
+    const on = isPrio(t);
+    if(on && todayBlocksOf(t.id).length){ S.xs = {kind:'unpick', id:t.id}; openX(); return; }
+    b.classList.toggle('on'); animThen(b, 'pop-a', 320, () => patchTask(t.id, on ? Object.assign({focusDate:''}, t.secondDate ? {secondDate:''} : {}) : {focusDate:today()}));
+  },
+  unpickYes(){
+    const x = S.xs; closeX(); const t = x && S.tasks.find(y => y.id === x.id); if(!t) return;
+    /* a focused field would hold back the task window redraw, and the star would look unchanged */
+    if(document.activeElement && modalEl.contains(document.activeElement)) document.activeElement.blur();
+    todayBlocksOf(t.id).forEach(b => write('planner_blocks/' + b.id, 'delete'));
+    patchTask(t.id, Object.assign({focusDate:''}, t.secondDate ? {secondDate:''} : {}));
+  },
+  xsSecond(){
+    const x = S.xs, id = (document.getElementById('xs-task') || {}).value || x.task, t = S.tasks.find(y => y.id === id);
+    if(!t){ toast('Choose a task.'); return; }
+    closeX(); setSecond(t.id, !isSecond(t));
+  },
   openTask(b){ openModal(b.dataset.id); },
   closeModal(){ closeModal(); },
   calView(b){ const c = S.cal; c.view = b.dataset.v; if(c.view === 'month') c.sel = c.date; render(); },
@@ -1809,7 +1874,7 @@ const ACT = {
   calSel(b){ if(Date.now() < noClickUntil) return; S.cal.sel = b.dataset.d; render(); },
   calDay(b){ if(Date.now() < noClickUntil) return; S.cal.view = 'day'; S.cal.date = b.dataset.d; if(S.view !== 'calendar') go('calendar'); else { render(); window.scrollTo(0, 0); } },
   openWeek(){ S.cal.view = 'week'; S.cal.date = today(); S.cal.sel = today(); go('calendar'); },
-  pbNew(b){ openBlock('', b.dataset.task || ''); },
+  pbNew(b){ if(Date.now() < noClickUntil) return; openBlock('', b.dataset.task || ''); },
   pbEdit(b){ openBlock(b.dataset.id); },
   xsClose(){ closeX(); },
   nTab(b){ S.nv.tab = b.dataset.v; render(); },
@@ -1859,7 +1924,7 @@ const ACT = {
   },
   xsMin(b){ S.xs.minutes = +b.dataset.v; xsPaint(); },
   cfmYes(){ const x = S.xs; closeX(); if(x && x.kind === 'confirm'){ patchTask(x.id, {due:x.day}); toast('Moved to ' + fmt(x.day, 'short')); } },
-  xsDel(){ const x = S.xs; closeX(); if(x && x.id) write('planner_blocks/' + x.id, 'delete'); },
+  xsDel(){ const x = S.xs; closeX(); if(x && x.id){ if(x.day === today()) keepPicked(x.task); write('planner_blocks/' + x.id, 'delete'); } },
   xsSave(){
     const x = S.xs, q = id => (document.getElementById(id) || {}).value;
     const task = q('xs-task') || x.task, min = Math.round(+q('xs-min')), start = q('xs-start') || x.start, sub = q('xs-sub');
@@ -1874,6 +1939,7 @@ const ACT = {
     if(ev || x.hadEv) data.eventId = ev;
     closeX();
     if(x.id) write('planner_blocks/' + x.id, 'update', data); else write('planner_blocks/' + newId(), 'set', data);
+    if(x.day === today()) keepPicked(t.id);
     const clash = blockClash(x.day, MIN(start), min, ev);
     if(clash.length) toast('Saved. It overlaps ' + clash[0].title + '. If this block is the meeting itself, pick it under “Same time as an appointment”.');
   },

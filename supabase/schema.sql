@@ -31,6 +31,7 @@ create table if not exists public.tasks (
   subtasks    jsonb not null default '[]'::jsonb,                              -- [{"t": "text", "done": false}]
   log         jsonb not null default '[]'::jsonb,                              -- [{"d": "2026-11-02", "at": "...", "text": "..."}]
   focus_date  date,                                                            -- the day this task was picked for Today's Priority
+  second_date date,                                                            -- the day it was marked "second pick" (only if there is time)
   create_date date,
   done_date   date,
   touch_date  date,

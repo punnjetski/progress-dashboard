@@ -46,6 +46,7 @@ Run the files in `supabase/updates/` once each, in date order (the number after 
 - `2026-12-09_03_smart_notes.sql`: Smart Notes.
 - `2026-12-10_01_event_description.sql`: appointment details from Google Calendar.
 - `2026-12-10_02_planner_safety.sql`: `planner_apply` (a day's blocks change all-or-nothing, and are refused if the day changed since the assistant read it) and `event_id` (a block that stands for an appointment). Run it before redeploying the gateway: `set_planner` needs it.
+- `2026-12-10_03_second_pick.sql`: `second_date`, for Today’s Priority tasks with no fixed hour. The web page needs it.
 
 Then redeploy the gateway (command below). Until a file has been run, the page it belongs to shows a short setup message and everything else keeps working.
 
