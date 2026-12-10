@@ -45,6 +45,7 @@ Run the files in `supabase/updates/` once each, in date order (the number after 
 - `2026-12-09_02_calendar_planner.sql`: deadline type (own / others) with original date and move history, Google Calendar appointments, Daily Planner.
 - `2026-12-09_03_smart_notes.sql`: Smart Notes.
 - `2026-12-10_01_event_description.sql`: appointment details from Google Calendar.
+- `2026-12-10_02_planner_safety.sql`: `planner_apply` (a day's blocks change all-or-nothing, and are refused if the day changed since the assistant read it) and `event_id` (a block that stands for an appointment). Run it before redeploying the gateway: `set_planner` needs it.
 
 Then redeploy the gateway (command below). Until a file has been run, the page it belongs to shows a short setup message and everything else keeps working.
 
@@ -63,6 +64,16 @@ Then redeploy the gateway (command below). Until a file has been run, the page i
 - Every change records who made it in `updated_by`.
 - Deploy: `npx supabase functions deploy mcp --project-ref <ref> --no-verify-jwt --use-api`
 - Endpoint: `https://<ref>.supabase.co/functions/v1/mcp` with `Authorization: Bearer <token>` (or `?key=<token>` for clients that cannot set headers).
+
+### Planner rules (AI gateway)
+
+- Flow: `get_planner` (note `version` and each block's `by`; `app` = you placed it) → the assistant proposes → `set_planner` or `edit_planner_block` with `preview: true` lists every overlap and removal **before you confirm** → after you agree, one save → `get_planner` to read it back. Deadlines and statuses are never touched by planning.
+- `set_planner` replaces a whole day in one database transaction. It needs `base_version`, refuses to drop a block you placed unless its id is listed in `remove_block_ids`, and refuses to save an overlap with an appointment unless you accepted it (`accept_overlaps`) or the block is linked to that appointment (`event_id`, shown on the page as "Same time as an appointment": the meeting itself, not extra time). `edit_planner_block` adds, moves or removes a single block and leaves the rest alone.
+- Appointments that end after midnight count on both days. Blocks must end by 24:00. "Today" is the Asia/Bangkok date.
+- Horizon: the assistant can plan today and up to 14 days ahead (calendar copies only reach that far). On the page you can plan any future day by hand. A task dropped on the hour grid, or the Block button, starts as 1 hour; tap it to change.
+- `sync_calendar_events` only removes copies that vanished from Google when the assistant passes `complete: true` (it read the whole window).
+- `update_task` will not move a deadline set by others until you agree (`confirm_deadline_move`); the original date stays on record. Closing a task does not close its subtasks; `get_task` shows `subtasks_open`. `edit_subtask` renames, deletes or reorders a subtask and keeps planner blocks pointing at the right one. `planner_history` says whether a task is closed now and whether it was finished by the planned day; it never guesses a time of day.
+- `gateway_info` lists every tool the gateway offers and what the current token may do. If an assistant cannot see a tool that is in this list, it is hidden between the gateway and the assistant (a connector setting or a cached tool list), not by the gateway.
 
 ## Security notes
 
