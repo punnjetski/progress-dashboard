@@ -6,7 +6,7 @@
 export interface Deps { db: any; tz?: string; now?: () => Date }
 
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const BUILD = '2026-12-10.2';   // shown by gateway_info and serverInfo, so a client's tool list can be compared with what is deployed
+const BUILD = '2026-12-10.3';   // shown by gateway_info and serverInfo, so a client's tool list can be compared with what is deployed
 const PLAN_AHEAD_DAYS = 14;      // how far ahead set_planner may plan (the web page lets the owner plan any future day)
 const MAX_BODY = 100_000;        // bytes of JSON per request
 const MAX_SUBTASKS = 100;        // per task
@@ -25,7 +25,9 @@ const INSTRUCTIONS = [
   'This server manages the owner\'s personal task dashboard ("Progress Dashboard").',
   'Structure: Area (Company or Personal) > Category (e.g. "Demand Plan") > Task > optional subtasks.',
   'Priority levels: Normal, High, Urgent. Statuses: todo, doing, blocked, awaiting (Awaiting Approval: the owner is waiting for someone else to approve), done. Dates are YYYY-MM-DD in the owner\'s timezone.',
-  '"Today\'s Priority" is the list the owner picks to focus on today. Only add to it when asked.',
+  'Two different things are called priority, do not mix them up. (a) The priority LEVEL of a task (Normal, High, Urgent): how important it is, set with set_task_priorities. (b) "Today\'s Priority": the short list the owner picked to work on today (a star on the web page), set with set_todays_priority. A task is on it if it was picked today OR already has a time block today, whatever its deadline. It starts empty again each day. Only add to it when the owner asks or agrees to a plan.',
+  'Inside Today\'s Priority a task is in one of three places: it has a time (a planner block today); it is waiting for a time; or it is a "second pick" (second_pick: true), meaning only if there is time, with no fixed hour. Do not give a second pick a time block unless the owner asks. Mark or unmark one with set_todays_priority and second_pick.',
+  'A deadline (due) says when work must be finished; it does not say the owner will work on it today. The web calendar (month, week) places tasks on their deadline. The web Day planner for today plans only Today\'s Priority, so when you plan today, choose from that list first and ask before adding other tasks. Saving a block for today adds its task to Today\'s Priority; the reply names the tasks that were added. get_planner for today lists what is still waiting for a time and the second picks.',
   'Call list_categories before creating or moving a task so you reuse an existing category instead of inventing a new one. Every task needs a category and a deadline.',
   'Two kinds of items: tasks are real work that takes time (a category, a deadline, progress). To-dos are small reminders such as "call my manager" or "buy moisturizer": use add_todo for those, list_todos to read them, and update_todo to tick one off or move it to another day.',
   'You may rename, re-prioritise, re-status, complete and (when the owner asks) delete tasks. delete_task moves a task to a trash from which restore_task can bring it back; prefer update_task when a rename or status change is all that is needed.',
@@ -53,7 +55,7 @@ const isDate = (s: any) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s
 const jerr = (id: any, code: number, message: string) => ({jsonrpc: '2.0', id: id ?? null, error: {code, message}});
 class ToolError extends Error {}
 
-type Ctx = { db: any; uid: string; actor: string; canWrite: boolean; today: string; nowIso: string; tz: string };
+type Ctx = { db: any; uid: string; actor: string; canWrite: boolean; today: string; nowIso: string; tz: string; planned?: Set<string> };
 
 function parseDate(v: any, ctx: Ctx, field: string): string | null {
   if(v === null || v === '' || v === undefined) return null;
@@ -97,7 +99,28 @@ async function fetchTable(ctx: Ctx, table: string) {
   }
   return out;
 }
-const loadTasksAndCats = async (ctx: Ctx) => { const [tasks, projects] = await Promise.all([fetchTable(ctx, 'tasks'), fetchTable(ctx, 'projects')]); return {tasks, projects}; };
+const loadTasksAndCats = async (ctx: Ctx) => {
+  const [tasks, projects, blocks] = await Promise.all([fetchTable(ctx, 'tasks'), fetchTable(ctx, 'projects'), fetchTable(ctx, 'planner_blocks').catch(() => [] as any[])]);
+  ctx.planned = plannedToday(blocks, ctx);
+  return {tasks, projects};
+};
+// Today's Priority, the same rule as the web page: picked today, or already given a time today.
+const plannedToday = (blocks: any[], ctx: Ctx) => new Set<string>(blocks.filter(b => b.day === ctx.today).map(b => b.task_id));
+const isPrio = (t: any, ctx: Ctx) => t.focus_date === ctx.today || !!ctx.planned?.has(t.id);
+const isSecond = (t: any, ctx: Ctx) => t.second_date === ctx.today && isPrio(t, ctx) && !ctx.planned?.has(t.id);
+// After the planner for TODAY changes: every task that had or has a block stays on Today's Priority, and one with a time is no longer a second pick.
+async function keepPicked(ctx: Ctx, day: string, tasks: any[], ids: string[]){
+  if(day !== ctx.today) return [] as string[];
+  ctx.planned = plannedToday(await fetchBlocks(ctx), ctx);
+  const added: string[] = [];
+  for(const t of tasks.filter(x => ids.includes(x.id))){
+    const p: any = {};
+    if(t.focus_date !== ctx.today){ p.focus_date = ctx.today; added.push(t.title); }
+    if(t.second_date && ctx.planned.has(t.id)) p.second_date = null;
+    if(Object.keys(p).length) Object.assign(t, await saveTask(ctx, t.id, p));
+  }
+  return added;
+}
 
 function pctOf(t: any) {
   if(t.status === 'done') return 100;
@@ -110,8 +133,9 @@ function shape(t: any, projects: any[], ctx: Ctx, brief = false) {
   const o: any = {
     id: t.id, title: t.title, status: t.status, priority: PRIO_NAME[t.priority] || 'Normal',
     area: AREA_NAME[t.area] || t.area, category: p ? p.name : null,
-    due: t.due || null, deadline_type: t.deadline_kind === 'others' ? 'others' : 'own', progress_pct: pctOf(t), in_todays_priority: t.focus_date === ctx.today
+    due: t.due || null, deadline_type: t.deadline_kind === 'others' ? 'others' : 'own', progress_pct: pctOf(t), in_todays_priority: isPrio(t, ctx)
   };
+  if(isSecond(t, ctx)) o.second_pick = true;
   if(movedOf(t)) o.deadline_moved = movedOf(t);
   if(t.due && t.status !== 'done'){ const d = dayNum(t.due) - dayNum(ctx.today); o.days_until_due = d; if(d < 0) o.overdue = true; }
   const openSubs = subs.filter((s: any) => !s.done).length;
@@ -168,7 +192,7 @@ function scoreTask(t: any, ctx: Ctx) {
     else if(d <= 14){ score += 5; reasons.push(`Due in ${d} days`); }
   }
   if(t.status === 'doing'){ score += 8; reasons.push('Already in progress'); }
-  if(t.focus_date === ctx.today){ score += 10; reasons.push('The owner picked it for today'); }
+  if(isPrio(t, ctx)){ score += 10; reasons.push('The owner picked it for today'); }
   const p = pctOf(t);
   if(p >= 70 && p < 100){ score += 5; reasons.push(`${p}% done, close to finishing`); }
   if(t.status === 'blocked'){ score -= 30; reasons.push('Blocked: needs unblocking before it can move'); }
@@ -206,10 +230,10 @@ const TOOLS: Tool[] = [
         counts: {
           open: open.length, overdue: overdue.length, due_next_7_days: soon.length,
           doing: open.filter(t => t.status === 'doing').length, blocked: open.filter(t => t.status === 'blocked').length, awaiting_approval: open.filter(t => t.status === 'awaiting').length,
-          in_todays_priority: open.filter(t => t.focus_date === ctx.today).length,
+          in_todays_priority: open.filter(t => isPrio(t, ctx)).length,
           done_last_7_days: tasks.filter(t => t.done_date && t.done_date > addDays(ctx.today, -7)).length
         },
-        todays_priority: open.filter(t => t.focus_date === ctx.today).sort(rank).map(b),
+        todays_priority: open.filter(t => isPrio(t, ctx)).sort(rank).map(b),
         overdue: overdue.map(b), due_next_7_days: soon.map(b),
         blocked: open.filter(t => t.status === 'blocked').sort(rank).map(b),
         awaiting_approval: open.filter(t => t.status === 'awaiting').sort(rank).map(b),
@@ -243,7 +267,7 @@ const TOOLS: Tool[] = [
       if(a.category) { const c = findCategory(a.category, projects); list = list.filter(t => t.project_id === c.id); }
       if(a.min_priority) { const p = parsePriority(a.min_priority); list = list.filter(t => (t.priority || 0) >= p); }
       if(a.due_before) { const d = parseDate(a.due_before, ctx, 'due_before'); list = list.filter(t => t.due && t.due <= d!); }
-      if(a.todays_priority_only) list = list.filter(t => t.focus_date === ctx.today);
+      if(a.todays_priority_only) list = list.filter(t => isPrio(t, ctx));
       if(a.search) { const q = String(a.search).toLowerCase(); list = list.filter(t => (t.title + ' ' + (t.notes || '') + ' ' + (t.subtasks || []).map((s: any) => s.t).join(' ')).toLowerCase().includes(q)); }
       list.sort(rank);
       const limit = Math.min(Math.max(parseInt(a.limit) || 50, 1), 200);
@@ -305,10 +329,11 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'set_todays_priority', write: true,
-    description: 'Set which tasks are on today\'s Priority list. mode "replace" (default) makes exactly these tasks the list; "add" adds them; "remove" takes them off. Only do this when the owner agrees to a list.',
+    description: 'Set which tasks are on today\'s Priority list. mode "replace" (default) makes exactly these tasks the list; "add" adds them; "remove" takes them off. second_pick: true marks the listed tasks as "only if there is time" (no fixed hour), false moves them back to waiting for a time; leave it out to keep as is. A task that has a time block today stays on the list until the block is removed. This is not the priority level (see set_task_priorities). Only do this when the owner agrees to a list.',
     inputSchema: obj({
       ids: {type: 'array', items: {type: 'string'}, description: 'Task ids (max 20)'},
-      mode: S('replace (default), add or remove')
+      mode: S('replace (default), add or remove'),
+      second_pick: {type: 'boolean', description: 'true = only if there is time, no fixed hour; false = waiting for a time'}
     }, ['ids']),
     async run(a, ctx) {
       const ids = Array.isArray(a.ids) ? Array.from(new Set(a.ids.map(String))) : [];
@@ -318,17 +343,23 @@ const TOOLS: Tool[] = [
       const {tasks, projects} = await loadTasksAndCats(ctx);
       const chosen = ids.map(id => findTask(id, tasks));
       if(mode !== 'remove'){ const done = chosen.filter(t => t.status === 'done'); if(done.length) throw new ToolError('These tasks are already done and cannot be on today\'s list: ' + done.map(t => t.title).join('; ')); }
+      if(mode !== 'remove' && a.second_pick === true){ const timed = chosen.filter(t => ctx.planned!.has(t.id)); if(timed.length) throw new ToolError('These already have a time today, so they are not a second pick: ' + timed.map(t => t.title).join('; ') + '. Remove the block first if the owner wants that.'); }
       const changed: string[] = [];
+      const set = async (t: any, p: any) => { Object.assign(t, await saveTask(ctx, t.id, p)); changed.push(t.id); };
+      const off = (t: any) => Object.assign({focus_date: null}, t.second_date ? {second_date: null} : {});
       for(const t of chosen){
-        const want = mode === 'remove' ? null : ctx.today;
-        if((t.focus_date || null) !== want){ const row = await saveTask(ctx, t.id, {focus_date: want}); Object.assign(t, row); changed.push(t.id); }
+        if(mode === 'remove'){ if(t.focus_date || t.second_date) await set(t, off(t)); continue; }
+        const p: any = {};
+        if(t.focus_date !== ctx.today) p.focus_date = ctx.today;
+        if(a.second_pick === true && t.second_date !== ctx.today) p.second_date = ctx.today;
+        if(a.second_pick === false && t.second_date) p.second_date = null;
+        if(Object.keys(p).length) await set(t, p);
       }
-      if(mode === 'replace'){
-        for(const t of tasks.filter(x => x.status !== 'done' && x.focus_date === ctx.today && !ids.includes(x.id))){
-          const row = await saveTask(ctx, t.id, {focus_date: null}); Object.assign(t, row); changed.push(t.id);
-        }
-      }
-      return {ok: true, mode, tasks_changed: changed.length, todays_priority: tasks.filter(t => t.status !== 'done' && t.focus_date === ctx.today).sort(rank).map(t => shape(t, projects, ctx, true))};
+      if(mode === 'replace') for(const t of tasks.filter(x => x.status !== 'done' && x.focus_date === ctx.today && !ids.includes(x.id))) await set(t, off(t));
+      const out: any = {ok: true, mode, tasks_changed: changed.length, todays_priority: tasks.filter(t => t.status !== 'done' && isPrio(t, ctx)).sort(rank).map(t => shape(t, projects, ctx, true))};
+      const stay = tasks.filter(t => t.status !== 'done' && ctx.planned!.has(t.id) && (mode === 'remove' ? ids.includes(t.id) : mode === 'replace' && !ids.includes(t.id)));
+      if(stay.length) out.still_listed_because_planned = stay.map(t => ({id: t.id, title: t.title})), out.note = 'These stay on Today\'s Priority because they have a time block today. To take one off, remove its block (edit_planner_block, action remove), then call this again.';
+      return out;
     }
   },
   {
@@ -418,11 +449,12 @@ const TOOLS: Tool[] = [
         else { const c = findCategory(a.category, projects); p.project_id = c.id; p.area = c.area; }
       } else if(a.area !== undefined && !t.project_id) p.area = parseArea(a.area);
       if(a.progress_pct !== undefined && p.status !== 'done'){ const n = Math.round(Number(a.progress_pct)); if(!(n >= 0 && n <= 100)) throw new ToolError('progress_pct must be 0-100'); p.pct = n; }
-      if(a.add_to_todays_priority !== undefined) p.focus_date = a.add_to_todays_priority ? ctx.today : null;
+      if(a.add_to_todays_priority !== undefined){ p.focus_date = a.add_to_todays_priority ? ctx.today : null; if(!a.add_to_todays_priority && t.second_date) p.second_date = null; }
       if(!Object.keys(p).length) throw new ToolError('Nothing to change. Pass at least one field besides id.');
       const row = await saveTask(ctx, t.id, p);
       const out: any = {ok: true, task: shape(Object.assign({}, t, row), projects, ctx)};
       if(p.status === 'done') warnOpenSubtasks(out, t);
+      if(a.add_to_todays_priority === false && ctx.planned!.has(t.id)) out.note = 'It is still on Today\'s Priority because it has a time block today. Remove the block to take it off.';
       return out;
     }
   },
@@ -719,20 +751,22 @@ const TOOLS: Tool[] = [
   },
   {
     name: 'get_planner', write: false,
-    description: 'The Daily Planner for one day (default today): its time blocks (each points at a task or one subtask, with start time, minutes, who placed it and its id), that day\'s Google Calendar appointments, any overlaps between a block and an appointment, and a version to pass back as base_version when you replace the day. Overlap rules: a block linked to an appointment (linked_appointment_id) stands for that meeting and is not extra time.',
+    description: 'The Daily Planner for one day (default today): its time blocks (each points at a task or one subtask, with start time, minutes, who placed it and its id), that day\'s Google Calendar appointments, any overlaps between a block and an appointment, and a version to pass back as base_version when you replace the day. For today it also lists Today\'s Priority tasks still waiting for a time and the second picks (only if there is time). Overlap rules: a block linked to an appointment (linked_appointment_id) stands for that meeting and is not extra time.',
     inputSchema: obj({day: S('YYYY-MM-DD, default today')}),
     async run(a, ctx) {
       const day = a.day ? parseDate(a.day, ctx, 'day')! : ctx.today;
       const [{tasks}, blocks, events] = await Promise.all([loadTasksAndCats(ctx), fetchBlocks(ctx), fetchEvents(ctx)]);
       const bl = blocks.filter(b => b.day === day).sort((x, y) => minsOf(x.start_time) - minsOf(y.start_time));
       const todays = events.filter(e => evOnDay(e, day));
-      return {day, version: await plannerVersion(bl), blocks: bl.map(b => blockShape(b, tasks)), ...plannedMinutes(bl), conflicts: conflictsOf(bl, todays, day),
+      const unplaced = day === ctx.today ? tasks.filter(t => t.status !== 'done' && isPrio(t, ctx) && !ctx.planned!.has(t.id)).sort(rank) : [];
+      const brief = (t: any) => ({id: t.id, title: t.title, due: t.due || null});
+      return {day, ...(day === ctx.today ? {todays_priority_waiting_for_a_time: unplaced.filter(t => !isSecond(t, ctx)).map(brief), second_picks: unplaced.filter(t => isSecond(t, ctx)).map(brief)} : {}), version: await plannerVersion(bl), blocks: bl.map(b => blockShape(b, tasks)), ...plannedMinutes(bl), conflicts: conflictsOf(bl, todays, day),
         appointments: todays.sort(byEvent).map(e => evShape(e, day)), can_plan: day >= ctx.today && dayNum(day) - dayNum(ctx.today) <= PLAN_AHEAD_DAYS};
     }
   },
   {
     name: 'set_planner', write: true,
-    description: 'Replace the Daily Planner for one day with these blocks, all or nothing: if anything fails the day stays exactly as it was. Only after the owner agreed to the proposed schedule; no second approval is needed. Call it with preview: true first to see overlaps and what would be removed, and tell the owner BEFORE they confirm. base_version (from get_planner) is required when the day already has blocks; if the owner or another assistant changed the day since you read it, nothing is saved. A block the owner placed (by: app) is never dropped unless its id is in remove_block_ids; give block_id to change an existing block, or repeat task_id and subtask_index to keep it. An overlap with an appointment is not saved unless the owner accepted it (accept_overlaps: true) or the block stands for that meeting (event_id). Do not fill the day: plan roughly half to two thirds of the owner\'s real free time. Today up to 14 days ahead, blocks end by 24:00. For one block use edit_planner_block.',
+    description: 'Replace the Daily Planner for one day with these blocks, all or nothing: if anything fails the day stays exactly as it was. Only after the owner agreed to the proposed schedule; no second approval is needed. Call it with preview: true first to see overlaps and what would be removed, and tell the owner BEFORE they confirm. base_version (from get_planner) is required when the day already has blocks; if the owner or another assistant changed the day since you read it, nothing is saved. A block the owner placed (by: app) is never dropped unless its id is in remove_block_ids; give block_id to change an existing block, or repeat task_id and subtask_index to keep it. An overlap with an appointment is not saved unless the owner accepted it (accept_overlaps: true) or the block stands for that meeting (event_id). Do not fill the day: plan roughly half to two thirds of the owner\'s real free time. Today up to 14 days ahead, blocks end by 24:00. Saving blocks for today puts their tasks on Today\'s Priority. For one block use edit_planner_block.',
     inputSchema: obj({
       day: S('YYYY-MM-DD, today or up to 14 days ahead'),
       base_version: S('The version from get_planner for this day. Required when the day already has blocks.'),
@@ -779,15 +813,18 @@ const TOOLS: Tool[] = [
       const ownerDropped = dropped.filter(x => x.updated_by === 'app' && !removeIds.has(x.id));
       const conflicts = conflictsOf(rows, todays, day);
       const changed = rows.filter((r: any) => { const p = existing.find(x => x.id === r.id); return !p || blockDiffers(p, r); });
+      const touched: string[] = Array.from(new Set<string>(existing.concat(rows).map((b: any) => b.task_id)));
+      const willAdd = day === ctx.today ? tasks.filter(t => rows.some((r: any) => r.task_id === t.id) && !isPrio(t, ctx)).map(t => t.title) : [];
       const report = {day, blocks: sorted.length, new: changed.filter((r: any) => !existing.some(x => x.id === r.id)).length, changed: changed.filter((r: any) => existing.some(x => x.id === r.id)).length, unchanged: rows.length - changed.length,
         removed: dropped.map(x => blockShape(x, tasks)), ...plannedMinutes(rows), conflicts};
       if(ownerDropped.length && !a.preview) return refused('would_remove_owner_blocks', `Nothing was changed. ${ownerDropped.length} block${ownerDropped.length === 1 ? '' : 's'} the owner placed would be dropped. Keep ${ownerDropped.length === 1 ? 'it' : 'them'} in blocks, or, if the owner agreed to remove ${ownerDropped.length === 1 ? 'it' : 'them'}, list the id in remove_block_ids.`, {owner_blocks: ownerDropped.map(x => blockShape(x, tasks))});
-      if(a.preview) return Object.assign({ok: true, preview: true, saved: false, would_remove_owner_blocks: ownerDropped.map(x => blockShape(x, tasks)), note: 'Nothing was changed. Tell the owner about every overlap and removal before they confirm.'}, report);
+      if(a.preview) return Object.assign({ok: true, preview: true, saved: false, would_add_to_todays_priority: willAdd, would_remove_owner_blocks: ownerDropped.map(x => blockShape(x, tasks)), note: 'Nothing was changed. Tell the owner about every overlap and removal before they confirm.'}, report);
       if(conflicts.length && a.accept_overlaps !== true) return refused('overlaps_appointment', 'Nothing was changed. Some blocks overlap an appointment. Ask the owner: move the block, link it to the appointment with event_id if it stands for the meeting, or have them accept the overlap (then accept_overlaps: true).', {conflicts});
       const {error} = await ctx.db.rpc('planner_apply', {p_user: ctx.uid, p_day: day, p_expected: existing.map(b => ({id: b.id, updated_at: b.updated_at ?? null})), p_delete: dropped.map(x => x.id), p_upsert: changed});
       if(error) return plannerRpcError(error, day);
+      await keepPicked(ctx, day, tasks, touched);
       const after = (await fetchBlocks(ctx)).filter(b => b.day === day).sort((x, y) => minsOf(x.start_time) - minsOf(y.start_time));
-      return Object.assign({ok: true, saved: true}, report, {blocks_now: after.map(b => blockShape(b, tasks)), version: await plannerVersion(after), warnings: conflicts.map(c => `"${c.block}" overlaps the appointment "${c.appointment}" (${c.appointment_time}).`)});
+      return Object.assign({ok: true, saved: true, added_to_todays_priority: willAdd}, report, {blocks_now: after.map(b => blockShape(b, tasks)), version: await plannerVersion(after), warnings: conflicts.map(c => `"${c.block}" overlaps the appointment "${c.appointment}" (${c.appointment_time}).`)});
     }
   },
   {
@@ -815,6 +852,7 @@ const TOOLS: Tool[] = [
       if(action === 'remove'){
         if(a.preview) return {ok: true, preview: true, saved: false, would_remove: blockShape(prev, tasks)};
         const {error} = await ctx.db.from('planner_blocks').delete().eq('id', prev.id).eq('user_id', ctx.uid); if(error) throw new Error(error.message);
+        await keepPicked(ctx, day, tasks, [prev.task_id]);
         return await plannerAnswer(ctx, day, tasks, {action, removed: blockShape(prev, tasks)});
       }
       const spec = action === 'add' ? a : {task_id: prev.task_id, subtask_index: prev.subtask_index ?? undefined, start_time: a.start_time ?? String(prev.start_time).slice(0, 5), minutes: a.minutes ?? prev.minutes,
@@ -830,7 +868,8 @@ const TOOLS: Tool[] = [
       if(conflicts.length && a.accept_overlaps !== true) return refused('overlaps_appointment', 'Nothing was changed. This overlaps an appointment. Ask the owner: another time, link it with event_id if it stands for the meeting, or accept the overlap (then accept_overlaps: true).', {conflicts});
       if(action === 'add'){ const {error} = await ctx.db.from('planner_blocks').insert(row); if(error) return plannerRpcError(error, day); }
       else { const {error} = await ctx.db.from('planner_blocks').update(blockPatch(row)).eq('id', prev.id).eq('user_id', ctx.uid); if(error) return plannerRpcError(error, day); }
-      return await plannerAnswer(ctx, day, tasks, {action, block: blockShape(row, tasks), warnings: conflicts.map(c => `"${c.block}" overlaps the appointment "${c.appointment}" (${c.appointment_time}).`)});
+      const added = await keepPicked(ctx, day, tasks, [row.task_id]);
+      return await plannerAnswer(ctx, day, tasks, {action, added_to_todays_priority: added, block: blockShape(row, tasks), warnings: conflicts.map(c => `"${c.block}" overlaps the appointment "${c.appointment}" (${c.appointment_time}).`)});
     }
   },
   {

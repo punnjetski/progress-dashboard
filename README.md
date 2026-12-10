@@ -68,6 +68,7 @@ Then redeploy the gateway (command below). Until a file has been run, the page i
 
 ### Planner rules (AI gateway)
 
+- Today's Priority means the same on the page and to an assistant: picked today (star) or already given a time today. A **second pick** is on the list with no fixed hour (`set_todays_priority` with `second_pick`). Saving a block for today adds its task to the list. It is separate from the priority level (Normal, High, Urgent).
 - Flow: `get_planner` (note `version` and each block's `by`; `app` = you placed it) → the assistant proposes → `set_planner` or `edit_planner_block` with `preview: true` lists every overlap and removal **before you confirm** → after you agree, one save → `get_planner` to read it back. Deadlines and statuses are never touched by planning.
 - `set_planner` replaces a whole day in one database transaction. It needs `base_version`, refuses to drop a block you placed unless its id is listed in `remove_block_ids`, and refuses to save an overlap with an appointment unless you accepted it (`accept_overlaps`) or the block is linked to that appointment (`event_id`, shown on the page as "Same time as an appointment": the meeting itself, not extra time). `edit_planner_block` adds, moves or removes a single block and leaves the rest alone.
 - Appointments that end after midnight count on both days. Blocks must end by 24:00. "Today" is the Asia/Bangkok date.

@@ -472,6 +472,29 @@ ok(r.json.result.serverInfo.version === c.data.build && /preview/.test(r.json.re
   const rr = await handle(new Request('https://x.test/', {method: 'POST', headers: {'content-type': 'application/json', authorization: 'Bearer ' + TOKENS.rw}, body: JSON.stringify({jsonrpc: '2.0', id: 9, method: 'tools/call', params: {name: 'get_planner', arguments: {}}})}), {db: noTable, tz: 'Asia/Bangkok', now: deps.now});
   const txt = await rr.text(); ok(/calendar_planner\.sql/.test(txt) && !/does not exist/.test(txt), 'missing planner table gives a plain message', txt.slice(0, 200)); }
 
+// ---- Today's Priority: picked or planned today, plus second picks ----
+{
+  const keep = JSON.stringify([T.tasks, T.planner_blocks]);
+  T.planner_blocks = []; T.tasks.forEach(t => { t.focus_date = null; t.second_date = null; });
+  const row = i => T.tasks.find(t => t.id === i);
+  c = await call('set_todays_priority', {ids: ['t2'], mode: 'add', second_pick: true});
+  ok(c.data.ok && row('t2').second_date === '2026-11-02' && c.data.todays_priority[0].second_pick === true, 'second pick is saved and shown', c.data);
+  c = await call('get_planner', {});
+  ok(c.data.second_picks.some(x => x.id === 't2') && c.data.todays_priority_waiting_for_a_time.length === 0, 'get_planner today lists second picks apart', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-02', action: 'add', task_id: 't1', start_time: '20:00', minutes: 30, accept_overlaps: true});
+  ok(c.data.ok && row('t1').focus_date === '2026-11-02' && c.data.added_to_todays_priority.length === 1, 'planning today puts the task on the list', c.data);
+  const bid = T.planner_blocks[0].id;
+  c = await call('set_todays_priority', {ids: ['t1'], mode: 'remove'});
+  ok(c.data.still_listed_because_planned?.[0].id === 't1' && c.data.todays_priority.some(x => x.id === 't1'), 'a planned task stays listed', c.data);
+  c = await call('set_todays_priority', {ids: ['t1'], mode: 'add', second_pick: true});
+  ok(c.err && /already have a time/.test(c.data), 'a timed task cannot be a second pick', c.data);
+  c = await call('edit_planner_block', {day: '2026-11-02', action: 'remove', block_id: bid});
+  ok(c.data.ok && row('t1').focus_date === '2026-11-02', 'removing the block keeps the task on the list', c.data);
+  c = await call('set_planner', {day: '2026-11-02', preview: true, blocks: [{task_id: 't3', start_time: '21:00', minutes: 30}]});
+  ok(c.data.would_add_to_todays_priority.length === 1 && !row('t3').focus_date, 'preview names who would be added and changes nothing', c.data);
+  [T.tasks, T.planner_blocks] = JSON.parse(keep);
+}
+
 // ---- smart notes ----
 c = await call('list_notes', {}, TOKENS.ro); ok(c.data.count === 1 && c.data.notes[0].id === 'n1', 'inbox lists only the owner waiting notes', c.data);
 c = await call('propose_note_items', {note_id: 'n1', items: [{kind: 'todo', title: 'Call supplier about bags', day: 'tomorrow', why: 'said tmrw'}, {kind: 'task', title: 'Prepare Q1 plan', area: 'work', category: 'Sales', due: '2026-01-15', priority: 'High', deadline_type: 'others'}]});
