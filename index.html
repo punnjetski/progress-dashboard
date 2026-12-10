@@ -1334,7 +1334,7 @@ function timeline(d, lo, hi, ro){
   }).join('');
 }
 function hourRange(days){
-  let lo = 7 * 60, hi = 20 * 60;
+  let lo = 7 * 60, hi = 22 * 60; /* 07:00 to 22:00, stretched when something is earlier or later */
   days.forEach(d => {
     S.planner_blocks.filter(b => b.day === d).forEach(b => { lo = Math.min(lo, Math.floor(MIN(b.startTime) / 60) * 60); hi = Math.max(hi, Math.ceil((MIN(b.startTime) + b.minutes) / 60) * 60); });
     eventsOn(d).forEach(e => { const sp = evSpan(e, d); if(sp){ lo = Math.min(lo, Math.floor(sp[0] / 60) * 60); hi = Math.max(hi, Math.ceil(sp[1] / 60) * 60); } });
